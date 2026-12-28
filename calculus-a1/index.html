@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>高等数学 A1 · Knowledge Graph</title>
+<title>高等数学 A1 知识图谱 · 上海理工大学课程作品</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>∫</text></svg>">
 <style>
   :root {
@@ -213,11 +213,19 @@
   }
 #brand{font-size:21px;letter-spacing:1px}#brand small{font-size:14px}#topbar{padding:13px 20px}#searchwrap{margin-left:auto}#legend{top:59px;padding-left:20px}.eq{color:#b4f3e3;padding:18px 6px;background:#0a1324;border-radius:12px;overflow:auto;font-size:18px;margin:14px 0;touch-action:pan-x}.preview{font-size:15px!important;line-height:1.85!important}#analysis{pointer-events:auto;cursor:pointer;color:#cef6ee;border:1px solid #345766;border-radius:10px;padding:9px;background:#142d36}#stats{font-size:13px}#hint{pointer-events:none}#pbody a{color:#88dac9}#pbody details{margin:14px 0;font-size:12px;white-space:pre-wrap}#pbody summary{cursor:pointer}#pbody p{margin:12px 0} @media(max-width:650px){#brand{font-size:15px}#brand small{display:none}#topbar{padding:8px;gap:6px}#legend{top:48px;padding-left:6px}.chip{padding:5px 7px}#search{width:100%;font-size:13px}#searchwrap{min-width:0}#analysis{white-space:nowrap;font-size:12px}#hint{display:none}#results{min-width:190px;right:0;left:auto}}
 </style>
-</head>
+<style>
+#brand{display:flex;align-items:center;gap:10px;font:700 21px "Noto Serif CJK SC",serif;letter-spacing:3px}
+#brand small{display:block;font:10px system-ui;letter-spacing:0;color:#a9b8d1;margin-top:4px}
+#brand b{font:600 18px system-ui;border-left:1px solid #344359;padding-left:18px;margin-left:8px;letter-spacing:1px}
+#brand b small{font-size:11px;color:#e9b49b;letter-spacing:1px}
+#legend{top:68px}#topbar{padding:10px 20px}
+@media(max-width:960px){#brand div small{display:none}#brand{font-size:17px;letter-spacing:1px}#brand b{font-size:15px}#brand svg{width:32px}#searchwrap{min-width:0;max-width:220px}#search{width:100%}#analysis{white-space:nowrap}}
+@media(max-width:719px){#topbar{flex-wrap:wrap;gap:3px 6px;padding:4px 10px}#brand{width:100%;gap:5px;font-size:15px}#brand svg{height:29px;width:29px}#brand b{font-size:13px;margin-left:2px;padding-left:9px;letter-spacing:0}#brand b small{display:none}#searchwrap{max-width:none}#search{height:31px}#analysis{padding:6px 10px}#legend{top:71px}#stage{top:112px}#results{left:0;right:auto;width:100%}#panel{max-height:51vh}#stage{bottom:51vh}}
+</style></head>
 <body>
 <canvas id="cv"></canvas>
 <header id="topbar">
-  <div id="brand">∫ 高等数学 A1 <small>知识图谱</small></div>
+  <div id="brand"><svg viewBox="0 0 52 50" width="48" height="46" aria-hidden="true"><path d="M2 45V18L14 11V18L26 5L38 18V11L50 18V45Z" fill="#ac5144"/><path d="M2 18L14 11M14 18L26 5L38 18M38 11L50 18M0 45H52M0 48H52M2 22H50" stroke="#f6cb9e" stroke-width="2" fill="none"/><path d="M19 44V33A7 7 0 0 1 33 33V44M5 42V30A3 3 0 0 1 11 30V42M41 42V30A3 3 0 0 1 47 30V42" fill="#151d30" stroke="#f7d9b6" stroke-width="1.6"/><circle cx="26" cy="16" r="3" fill="#ffe4bb"/></svg><div>上海理工大学<small>University of Shanghai for Science and Technology</small></div><b>高等数学 A1 知识图谱<small>课程作品　 /　 信义勤爱 · 思学志远</small></b></div>
   <div id="searchwrap">
     <input id="search" type="search" placeholder="搜索知识点，如「导数」" autocomplete="off" autocorrect="off" spellcheck="false">
     <div id="results"></div>
@@ -391,11 +399,11 @@ function bbox() {
 }
 function fitView(animate) {
   const b = bbox();
-  const pad = W<720?68:85;
+  const pad = W<720?87:91;
   const s = Math.min((W - (W<720?70:pad*1.8)) / (b.x1 - b.x0 + 1), (H - pad * 2.4) / (b.y1 - b.y0 + 1));
   const ns = Math.max(0.06, Math.min(s, 2));
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-  setView(W / 2 - cx * ns, H / 2 - cy * ns + 26, ns, animate);
+  setView(W / 2 - cx * ns, H / 2 - cy * ns + (W<720?31:26), ns, animate);
 }
 function setView(nx, ny, ns, animate) {
   if (!animate) { tx = nx; ty = ny; scale = ns; needsDraw = true; return; }
@@ -683,6 +691,16 @@ function select(n) {
   if (n.ghost && n.refs) h += `<div class="lsec">Referenced by</div>` + n.refs.map(id => byId.has(id) ? linkRow(byId.get(id)) : "").join("");
   const idx=nodes.indexOf(n);
   h='<button class="navbtn" onclick="localView('+idx+')">局部图谱 · '+n.nbr.size+'</button><button class="navbtn" onclick="deselect();arrange();fitView(true)">返回全图</button>'+h;
+  const contrast={
+13:['连续能推出可导吗？','不能。绝对值函数在零点连续，但左导数为 −1，右导数为 1。'],
+18:['为什么可导一定连续？','函数增量等于差商乘以自变量增量。前者趋于有限值，后者趋于零，因此函数增量趋于零。'],
+11:['为什么不能把 sin x − x 中的 sin x 直接换成 x？','一次项会抵消。除以 x³ 后，原式的极限是 −1/6，替换后却会得到 0。'],
+32:['驻点一定是极值点吗？','不是。三次函数 y = x³ 在零点的导数为零，但两侧均递增。'],
+40:['定积分就是面积吗？','在 [−1,1] 上，函数 y = x 的定积分为 0，但两个三角形的总面积为 1。'],
+42:['为什么复合上限不能直接代入？','上限本身也在变化。上限为 x² 时链式法则还给出因子 2x。'],
+17:['端点同号就没有零点吗？','不能这样推断。函数 y = x² 在 [−1,1] 两端均为正，中间仍有零点。'],
+52:['导数比没有极限，原式就没有极限吗？','不能这样推断。当 x 趋于正无穷时，(x + sin x)/x 趋于 1，导数比 1 + cos x 却一直振荡。']
+};if(contrast[idx])h+='<details style="font-size:14px;color:#f2bf97"><summary>'+contrast[idx][0]+'</summary><p style="color:#dce6f4">'+contrast[idx][1]+'</p></details>';
   if([18,40,13].includes(idx))h=h.replace('<div class="eq">',labUI(idx)+'<div class="eq">');
   pbody.innerHTML = h;if([18,40,13].includes(idx))plot(idx);
   pbody.scrollTop = 0;
@@ -867,7 +885,7 @@ document.querySelector('#analysis').onclick=()=>{
  pbody.innerHTML=`<p>全图共 ${nodes.length} 个主题，${edges.length} 条有向关系，其中 ${bridges.length} 条跨越章节。节点大小随连入和连出的关系总数增加。局部图箭头标出关联方向，具体含义见侧栏。连接数只反映本图的组织方式。</p>
  <div class="lsec">直接相邻主题最多的五个节点</div>`+top.map(n=>`<button class="lrow" data-id="${n.id}">${n.id}<b style="margin-left:auto;color:#6de0c8">${n.nbr.size}</b></button>`).join('')+
  '<div class="lsec">跨章主线 · 从局部变化到整体累积</div><p>差商取极限定义导数。反过来，对连续函数的变上限积分求导，便能还原被积函数。由此得到定积分的端点求值公式。</p>'+[6,18,42,43].map(i=>`<button class="lrow" data-id="${nodes[i].id}">↗　${nodes[i].id}</button>`).join('')+
- '<p>范围依据《长三角高等工程教育联盟高等数学联合考核大纲》2026 版。连线表示知识关联，方向与含义见节点侧栏。</p><a href="https://github.com/OmarAlaaeldein/vault-graph-html" target="_blank">图谱框架 · Omar Alaaeldein</a>　KaTeX<details><summary>开源许可</summary>'+"MIT License\n\nCopyright (c) 2026 Omar Alaaeldein\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nThe MIT License (MIT)\n\nCopyright (c) 2013-2020 Khan Academy and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"+'</details>';
+ '<p>上海理工大学 · 高等数学 A1 课程作品<br>信义勤爱、思学志远<br>范围依据《长三角高等工程教育联盟高等数学联合考核大纲》2026 版。连线表示知识关联，方向与含义见节点侧栏。</p><a href="https://github.com/OmarAlaaeldein/vault-graph-html" target="_blank">图谱框架 · Omar Alaaeldein</a>　KaTeX<details><summary>开源许可</summary>'+"MIT License\n\nCopyright (c) 2026 Omar Alaaeldein\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nThe MIT License (MIT)\n\nCopyright (c) 2013-2020 Khan Academy and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"+'</details>';
  panel.classList.add('open');pbody.scrollTop=0
 }
 </script><style>
