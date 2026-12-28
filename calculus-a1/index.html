@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>高等数学 A1 · Knowledge Graph</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>∫</text></svg>">
+<style>
+  :root {
+    --surface: #0a101e;
+    --panel: #141d30;
+    --panel-2: #1a2940;
+    --border: #30405a;
+    --ink: #ffffff;
+    --ink-2: #d4dfef;
+    --ink-3: #91a5c2;
+    --accent: #3987e5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--surface);
+    color: var(--ink-2);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #cv { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  #cv.grabbing { cursor: grabbing; }
+  #cv.pointing { cursor: pointer; }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px;
+    pointer-events: none;
+  }
+  #brand { font-weight: 700; color: var(--ink); white-space: nowrap; font-size: 15px;
+    text-shadow: 0 1px 8px rgba(0,0,0,.8); pointer-events: auto; }
+  #brand small { color: var(--ink-3); font-weight: 400; }
+  #searchwrap { position: relative; flex: 1; max-width: 340px; pointer-events: auto; }
+  #search {
+    width: 100%; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(20,29,48,.92);
+    color: var(--ink); font-size: 14px; outline: none;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--ink-3); }
+  #results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    max-height: 46vh; overflow-y: auto; display: none;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  }
+  #results.open { display: block; }
+  .rrow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer;
+    border-bottom: 1px solid rgba(58,58,55,.5); }
+  .rrow:last-child { border-bottom: 0; }
+  .rrow:hover, .rrow.hot { background: var(--panel-2); }
+  .rrow .nm { color: var(--ink); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rrow .gp { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c, #888); }
+
+  #legend {
+    position: fixed; z-index: 15;
+    top: calc(52px + env(safe-area-inset-top)); left: 0; right: 0;
+    display: flex; gap: 6px; padding: 4px 12px 10px 12px;
+    overflow-x: auto; scrollbar-width: none; pointer-events: auto;
+    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+  #legend::-webkit-scrollbar { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; flex: none;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    background: rgba(20,29,48,.9); border: 1px solid var(--border); color: var(--ink-2);
+    user-select: none; -webkit-user-select: none;
+  }
+  .chip b { color: var(--ink-3); font-weight: 500; }
+  .chip.off { opacity: .38; }
+  .chip.off .dot { background: var(--ink-3) !important; }
+
+  #controls {
+    position: fixed; z-index: 15; left: 10px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .cbtn {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(20,29,48,.92); color: var(--ink); font-size: 17px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    user-select: none; -webkit-user-select: none;
+  }
+  .cbtn:active { background: var(--panel-2); }
+  .cbtn small { font-size: 9px; margin-left: 2px; color: var(--ink-3); }
+
+  #stats {
+    position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 5; color: var(--ink-3); font-size: 11px; pointer-events: none;
+    text-shadow: 0 1px 6px rgba(0,0,0,.9);
+  }
+
+  #panel {
+    position: fixed; z-index: 30;
+    background: var(--panel); border: 1px solid var(--border);
+    box-shadow: 0 12px 40px rgba(0,0,0,.55);
+    display: flex; flex-direction: column;
+    transition: transform .25s ease, opacity .25s ease;
+    opacity: 0; pointer-events: none;
+  }
+  #panel.open { opacity: 1; pointer-events: auto; }
+  #phandle {
+    display: none; justify-content: center; flex: none;
+    padding: 9px 0 3px 0; cursor: grab; touch-action: none;
+  }
+  #phandle::before { content: ""; width: 42px; height: 4px; border-radius: 2px; background: var(--border); }
+  @media (max-width: 719px) {
+    #panel {
+      left: 0; right: 0; bottom: 0; max-height: 30vh;
+      border-radius: 16px 16px 0 0; border-bottom: 0;
+      transform: translateY(105%);
+      padding-bottom: env(safe-area-inset-bottom);
+      transition: transform .25s ease, opacity .25s ease, max-height .25s ease;
+    }
+    #panel.open { transform: translateY(0); }
+    #panel.tall { max-height: 86vh; }
+    #phandle { display: flex; }
+    #phead { padding-top: 4px; }
+  }
+  @media (min-width: 720px) {
+    #panel {
+      top: calc(96px + env(safe-area-inset-top)); right: 12px; width: 340px;
+      max-height: calc(100vh - 140px); border-radius: 14px;
+      transform: translateX(16px);
+    }
+    #panel.open { transform: translateX(0); }
+  }
+  #phead { display: flex; align-items: flex-start; gap: 8px; padding: 14px 14px 0 14px; }
+  #ptitle { font-size: 16px; font-weight: 700; color: var(--ink); flex: 1; word-break: break-word; }
+  #pclose {
+    flex: none; width: 28px; height: 28px; border-radius: 8px; border: 0;
+    background: var(--panel-2); color: var(--ink-2); font-size: 15px; cursor: pointer;
+  }
+  #pbody { overflow-y: auto; padding: 8px 14px 16px 14px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .pmeta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px 0; }
+  .tag { font-size: 11px; color: var(--ink-3); background: var(--panel-2); border-radius: 6px; padding: 2px 7px; }
+  .gchip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink);
+    background: var(--panel-2); border-radius: 6px; padding: 2px 8px; }
+  .preview { color: var(--ink-2); font-size: 13px; margin-bottom: 12px; }
+  .gitmeta { color: var(--ink-3); font-size: 11.5px; margin: -4px 0 12px 0;
+    display: flex; flex-direction: column; gap: 3px; }
+  .gitmeta b { color: var(--ink-2); font-weight: 600; }
+  .gitmeta code { background: var(--panel-2); border-radius: 5px; padding: 1px 5px;
+    font: 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2); }
+  .grev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hlink { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+  .hlink code { color: var(--accent); }
+  .hlink:hover code { text-decoration: underline; }
+  .flinks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .flinks a, .flinks button {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--accent); text-decoration: none; font-size: 12.5px;
+    font-family: inherit; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+    background: var(--panel-2); max-width: 100%;
+  }
+  .flinks a span, .flinks button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lsec { color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    margin: 10px 0 6px 0; }
+  .lrow {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 13px;
+    padding: 6px 6px; border-radius: 8px; cursor: pointer; text-align: left;
+  }
+  .lrow:hover { background: var(--panel-2); color: var(--ink); }
+  .lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  #viewer {
+    position: fixed; inset: 0; z-index: 40; background: var(--surface);
+    display: none; flex-direction: column;
+  }
+  #viewer.open { display: flex; }
+  #vhead {
+    display: flex; align-items: center; gap: 8px; flex: none;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  #vname { flex: 1; color: var(--ink); font-weight: 600; font-size: 14px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vbtn {
+    flex: none; width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--ink-2); font-size: 15px; cursor: pointer;
+  }
+  .vbtn:active { background: var(--panel); }
+  #vbody {
+    flex: 1; overflow: auto; margin: 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom)) 14px;
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink-2);
+    -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+  }
+
+  #hint {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 4;
+    color: var(--ink-3); font-size: 12px; pointer-events: none;
+    text-shadow: 0 1px 6px rgba(0,0,0,.9); transition: opacity .6s;
+    text-align: center; white-space: nowrap;
+  }
+#brand{font-size:21px;letter-spacing:1px}#brand small{font-size:14px}#topbar{padding:13px 20px}#searchwrap{margin-left:auto}#legend{top:59px;padding-left:20px}.eq{color:#b4f3e3;padding:18px 6px;background:#0a1324;border-radius:12px;overflow:auto;font-size:18px;margin:14px 0;touch-action:pan-x}.preview{font-size:15px!important;line-height:1.85!important}#analysis{pointer-events:auto;cursor:pointer;color:#cef6ee;border:1px solid #345766;border-radius:10px;padding:9px;background:#142d36}#stats{font-size:13px}#hint{pointer-events:none}#pbody a{color:#88dac9}#pbody details{margin:14px 0;font-size:12px;white-space:pre-wrap}#pbody summary{cursor:pointer}#pbody p{margin:12px 0} @media(max-width:650px){#brand{font-size:15px}#brand small{display:none}#topbar{padding:8px;gap:6px}#legend{top:48px;padding-left:6px}.chip{padding:5px 7px}#search{width:100%;font-size:13px}#searchwrap{min-width:0}#analysis{white-space:nowrap;font-size:12px}#hint{display:none}#results{min-width:190px;right:0;left:auto}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header id="topbar">
+  <div id="brand">∫ 高等数学 A1 <small>知识图谱</small></div>
+  <div id="searchwrap">
+    <input id="search" type="search" placeholder="搜索知识点，如「导数」" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div id="results"></div>
+  </div>
+<button id="analysis">图谱分析</button></header>
+<div id="legend"></div>
+<div id="controls">
+  <button class="cbtn" id="bFit" title="回到全图">⤢</button>
+  <button class="cbtn" id="bIn" title="放大">＋</button>
+  <button class="cbtn" id="bOut" title="缩小">－</button>
+  <button class="cbtn" id="bLbl" title="切换标签">Aa<small id="lblState">自动</small></button>
+  <button class="cbtn" id="bHeat" title="切换力导向布局">↻</button>
+</div>
+<div id="panel">
+  <div id="phandle"></div>
+  <div id="phead"><div id="ptitle"></div><button id="pclose">✕</button></div>
+  <div id="pbody"></div>
+</div>
+<div id="viewer">
+  <div id="vhead">
+    <div id="vname"></div>
+    <button class="vbtn" id="vdl" title="Download file">⬇</button>
+    <button class="vbtn" id="vclose" title="Close">✕</button>
+  </div>
+  <pre id="vbody"></pre>
+</div>
+<div id="stats"></div>
+<div id="hint">点选节点查看公式与关联 · 拖动平移 · 双指缩放</div>
+
+<script>
+"use strict";
+const DATA = {"nodes": [{"id": "函数", "group": "0", "preview": "定义域内每个输入恰有一个输出。先检查表达式的限制。", "f": "f(x)=\\sqrt{1-x^2},\\quad |x|\\le1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msqrt><mo separator=\"true\">,</mo><mspace width=\"1em\"/><mi mathvariant=\"normal\">∣</mi><mi>x</mi><mi mathvariant=\"normal\">∣</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">f(x)=\\sqrt{1-x^2},\\quad |x|\\le1</annotation></semantics></math></span>"}, {"id": "函数性质", "group": "0", "preview": "单调性描述次序，奇偶性描述对称，有界性限制取值范围。", "f": "\\sin(-x)=-\\sin x", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>sin</mi><mo>⁡</mo><mo stretchy=\"false\">(</mo><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mo>−</mo><mi>sin</mi><mo>⁡</mo><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">\\sin(-x)=-\\sin x</annotation></semantics></math></span>"}, {"id": "复合函数", "group": "0", "preview": "内层的值必须落在外层定义域内。", "f": "y=\\ln(1+x^2)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>y</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mo stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">y=\\ln(1+x^2)</annotation></semantics></math></span>"}, {"id": "反函数", "group": "0", "preview": "一一对应时可交换输入和输出。严格单调是充分条件。", "f": "y=e^x\\iff x=\\ln y", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>y</mi><mo>=</mo><msup><mi>e</mi><mi>x</mi></msup><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mi>x</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mi>y</mi></mrow><annotation encoding=\"application/x-tex\">y=e^x\\iff x=\\ln y</annotation></semantics></math></span>"}, {"id": "分段函数", "group": "0", "preview": "分界点处要分别研究两侧，并单独核对点值。", "f": " |x|=\\max(x,-x)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi mathvariant=\"normal\">∣</mi><mi>x</mi><mi mathvariant=\"normal\">∣</mi><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\"> |x|=\\max(x,-x)</annotation></semantics></math></span>"}, {"id": "数列极限", "group": "0", "preview": "从某项开始，所有后续项与极限之差都小于任意预给的正数。", "f": "\\lim_{n\\to\\infty}1/n=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>n</mi><mo>→</mo><mi mathvariant=\"normal\">∞</mi></mrow></munder><mn>1</mn><mi mathvariant=\"normal\">/</mi><mi>n</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">\\lim_{n\\to\\infty}1/n=0</annotation></semantics></math></span>"}, {"id": "函数极限", "group": "0", "preview": "只研究自变量趋近目标时的函数值，目标处可以无定义。", "f": "\\lim_{x\\to0}\\frac{x^2}{x}=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><msup><mi>x</mi><mn>2</mn></msup><mi>x</mi></mfrac><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to0}\\frac{x^2}{x}=0</annotation></semantics></math></span>"}, {"id": "左右极限", "group": "0", "preview": "内点处双侧有限极限存在，当且仅当左右极限存在且相等。", "f": "f(a^-)=f(a^+)=L", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><msup><mi>a</mi><mo>−</mo></msup><mo stretchy=\"false\">)</mo><mo>=</mo><mi>f</mi><mo stretchy=\"false\">(</mo><msup><mi>a</mi><mo>+</mo></msup><mo stretchy=\"false\">)</mo><mo>=</mo><mi>L</mi></mrow><annotation encoding=\"application/x-tex\">f(a^-)=f(a^+)=L</annotation></semantics></math></span>"}, {"id": "单调有界准则", "group": "0", "preview": "递增有上界的数列收敛。仅有界不够，例如交替取正负一。", "f": "1-1/n\\uparrow1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mn>1</mn><mo>−</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mi>n</mi><mo>↑</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">1-1/n\\uparrow1</annotation></semantics></math></span>"}, {"id": "夹逼准则", "group": "0", "preview": "上下界趋于同一极限时，中间量也趋于该值。", "f": " |x\\sin(1/x)|\\le |x|", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi mathvariant=\"normal\">∣</mi><mi>x</mi><mi>sin</mi><mo>⁡</mo><mo stretchy=\"false\">(</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mi>x</mi><mo stretchy=\"false\">)</mo><mi mathvariant=\"normal\">∣</mi><mo>≤</mo><mi mathvariant=\"normal\">∣</mi><mi>x</mi><mi mathvariant=\"normal\">∣</mi></mrow><annotation encoding=\"application/x-tex\"> |x\\sin(1/x)|\\le |x|</annotation></semantics></math></span>"}, {"id": "无穷小", "group": "0", "preview": "极限为零的量称为无穷小。比较它们的比值可区分阶数。", "f": "\\lim_{x\\to0}\\frac{x^2}{x}=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><msup><mi>x</mi><mn>2</mn></msup><mi>x</mi></mfrac><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to0}\\frac{x^2}{x}=0</annotation></semantics></math></span>"}, {"id": "等价无穷小", "group": "0", "preview": "比值趋于一。乘除中可替换因子，加减抵消时需保留高阶项。", "f": "1-\\cos x\\sim x^2/2\\quad(x\\to0)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mn>1</mn><mo>−</mo><mi>cos</mi><mo>⁡</mo><mi>x</mi><mo>∼</mo><msup><mi>x</mi><mn>2</mn></msup><mi mathvariant=\"normal\">/</mi><mn>2</mn><mspace width=\"1em\"/><mo stretchy=\"false\">(</mo><mi>x</mi><mo>→</mo><mn>0</mn><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">1-\\cos x\\sim x^2/2\\quad(x\\to0)</annotation></semantics></math></span>"}, {"id": "两个重要极限", "group": "0", "preview": "三角型先统一角度，幂指型可取对数。三角函数采用弧度制。", "f": "\\lim_{x\\to0}\\frac{\\sin x}x=1,\\quad\\lim_{n\\to\\infty}(1+1/n)^n=e", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mi>x</mi></mrow><mi>x</mi></mfrac><mo>=</mo><mn>1</mn><mo separator=\"true\">,</mo><mspace width=\"1em\"/><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>n</mi><mo>→</mo><mi mathvariant=\"normal\">∞</mi></mrow></munder><mo stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mi>n</mi><msup><mo stretchy=\"false\">)</mo><mi>n</mi></msup><mo>=</mo><mi>e</mi></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to0}\\frac{\\sin x}x=1,\\quad\\lim_{n\\to\\infty}(1+1/n)^n=e</annotation></semantics></math></span>"}, {"id": "连续性", "group": "0", "preview": "极限等于点值。绝对值函数在零点连续，但左右斜率不同。", "f": "\\lim_{x\\to a}f(x)=f(a)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mi>a</mi></mrow></munder><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to a}f(x)=f(a)</annotation></semantics></math></span>"}, {"id": "间断点", "group": "0", "preview": "左右有限且相等但缺值或错值为可去，不等为跳跃。无穷或振荡属于第二类。", "f": "\\lim_{x\\to0}\\frac{\\sin x}x=1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mi>x</mi></mrow><mi>x</mi></mfrac><mo>=</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to0}\\frac{\\sin x}x=1</annotation></semantics></math></span>"}, {"id": "最值定理", "group": "0", "preview": "闭区间上的连续函数能取到最大和最小值。开区间上未必成立。", "f": "0<x<1\\Rightarrow x<1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn><mo>⇒</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">0&lt;x&lt;1\\Rightarrow x&lt;1</annotation></semantics></math></span>"}, {"id": "介值定理", "group": "0", "preview": "连续函数能取到两端函数值之间的每个值。", "f": "f(c)=k,\\quad c\\in[a,b]", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>c</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mi>k</mi><mo separator=\"true\">,</mo><mspace width=\"1em\"/><mi>c</mi><mo>∈</mo><mo stretchy=\"false\">[</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo stretchy=\"false\">]</mo></mrow><annotation encoding=\"application/x-tex\">f(c)=k,\\quad c\\in[a,b]</annotation></semantics></math></span>"}, {"id": "零点定理", "group": "0", "preview": "闭区间连续且端点异号时至少有一个内点零点。唯一性可另用严格单调证明。", "f": "f(a)f(b)<0\\Rightarrow\\exists c:f(c)=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>b</mi><mo stretchy=\"false\">)</mo><mo>&lt;</mo><mn>0</mn><mo>⇒</mo><mi mathvariant=\"normal\">∃</mi><mi>c</mi><mo>:</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>c</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">f(a)f(b)&lt;0\\Rightarrow\\exists c:f(c)=0</annotation></semantics></math></span>"}, {"id": "导数", "group": "1", "preview": "导数是差商的有限极限，表示瞬时变化率。可导必连续，反向不成立。", "f": "f'(a)=\\lim_{h\\to0}\\frac{f(a+h)-f(a)}h", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mo>=</mo><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>h</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>h</mi><mo stretchy=\"false\">)</mo><mo>−</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo></mrow><mi>h</mi></mfrac></mrow><annotation encoding=\"application/x-tex\">f&#x27;(a)=\\lim_{h\\to0}\\frac{f(a+h)-f(a)}h</annotation></semantics></math></span>"}, {"id": "左右导数", "group": "1", "preview": "内点处左右导数存在且相等才可导。绝对值函数在原点形成尖角。", "f": "f(x)=|x|,\\ f'_-(0)=-1,\\ f'_+(0)=1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mi mathvariant=\"normal\">∣</mi><mi>x</mi><mi mathvariant=\"normal\">∣</mi><mo separator=\"true\">,</mo><mtext> </mtext><msubsup><mi>f</mi><mo>−</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msubsup><mo stretchy=\"false\">(</mo><mn>0</mn><mo stretchy=\"false\">)</mo><mo>=</mo><mo>−</mo><mn>1</mn><mo separator=\"true\">,</mo><mtext> </mtext><msubsup><mi>f</mi><mo>+</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msubsup><mo stretchy=\"false\">(</mo><mn>0</mn><mo stretchy=\"false\">)</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">f(x)=|x|,\\ f&#x27;_-(0)=-1,\\ f&#x27;_+(0)=1</annotation></semantics></math></span>"}, {"id": "微分", "group": "1", "preview": "函数增量的一阶线性主部。一元函数可微与可导等价。", "f": "\\Delta y=f'(x)\\Delta x+o(\\Delta x)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi mathvariant=\"normal\">Δ</mi><mi>y</mi><mo>=</mo><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mi mathvariant=\"normal\">Δ</mi><mi>x</mi><mo>+</mo><mi>o</mi><mo stretchy=\"false\">(</mo><mi mathvariant=\"normal\">Δ</mi><mi>x</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\Delta y=f&#x27;(x)\\Delta x+o(\\Delta x)</annotation></semantics></math></span>"}, {"id": "链式法则", "group": "1", "preview": "外层对内层求导，再乘内层导数。", "f": "[f(g(x))]'=f'(g(x))g'(x)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">[</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>g</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo stretchy=\"false\">)</mo><msup><mo stretchy=\"false\">]</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>g</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo stretchy=\"false\">)</mo><msup><mi>g</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">[f(g(x))]&#x27;=f&#x27;(g(x))g&#x27;(x)</annotation></semantics></math></span>"}, {"id": "反函数求导", "group": "1", "preview": "原函数连续严格单调，在对应点导数非零时，反函数导数取倒数。", "f": "(f^{-1})'(y)=1/f'(x)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">(</mo><msup><mi>f</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><msup><mo stretchy=\"false\">)</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>y</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">(f^{-1})&#x27;(y)=1/f&#x27;(x)</annotation></semantics></math></span>"}, {"id": "隐函数求导", "group": "1", "preview": "沿可导分支对等式两边求导。圆上纵坐标非零时可用下式。", "f": "x^2+y^2=1\\Rightarrow y'=-x/y", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mo>⇒</mo><msup><mi>y</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><mo>−</mo><mi>x</mi><mi mathvariant=\"normal\">/</mi><mi>y</mi></mrow><annotation encoding=\"application/x-tex\">x^2+y^2=1\\Rightarrow y&#x27;=-x/y</annotation></semantics></math></span>"}, {"id": "切线与法线", "group": "1", "preview": "切线斜率为导数。切线水平时法线竖直，经过该点。", "f": "y-f(a)=f'(a)(x-a)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>y</mi><mo>−</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mo>=</mo><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mo stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>a</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">y-f(a)=f&#x27;(a)(x-a)</annotation></semantics></math></span>"}, {"id": "求导法则", "group": "1", "preview": "和逐项求导，乘积需要两项，商法则要求分母非零。", "f": "(uv)'=u'v+uv'", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">(</mo><mi>u</mi><mi>v</mi><msup><mo stretchy=\"false\">)</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><msup><mi>u</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mi>v</mi><mo>+</mo><mi>u</mi><msup><mi>v</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup></mrow><annotation encoding=\"application/x-tex\">(uv)&#x27;=u&#x27;v+uv&#x27;</annotation></semantics></math></span>"}, {"id": "罗尔定理", "group": "1", "preview": "闭区间连续、开区间可导、两端等值，则内部至少有一条水平切线。", "f": "f(a)=f(b)\\Rightarrow f'(\\xi)=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>b</mi><mo stretchy=\"false\">)</mo><mo>⇒</mo><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>ξ</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">f(a)=f(b)\\Rightarrow f&#x27;(\\xi)=0</annotation></semantics></math></span>"}, {"id": "拉格朗日中值定理", "group": "1", "preview": "闭区间连续且开区间可导时，某点的瞬时变化率等于平均变化率。", "f": "f'(\\xi)=\\frac{f(b)-f(a)}{b-a}", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>ξ</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mfrac><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>b</mi><mo stretchy=\"false\">)</mo><mo>−</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo></mrow><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow></mfrac></mrow><annotation encoding=\"application/x-tex\">f&#x27;(\\xi)=\\frac{f(b)-f(a)}{b-a}</annotation></semantics></math></span>"}, {"id": "柯西中值定理", "group": "1", "preview": "两个函数均闭区间连续、开区间可导时，增量满足交叉乘积关系。", "f": "\\Delta f\\,g'(\\xi)=\\Delta g\\,f'(\\xi)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi mathvariant=\"normal\">Δ</mi><mi>f</mi><mtext> </mtext><msup><mi>g</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>ξ</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mi mathvariant=\"normal\">Δ</mi><mi>g</mi><mtext> </mtext><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>ξ</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\Delta f\\,g&#x27;(\\xi)=\\Delta g\\,f&#x27;(\\xi)</annotation></semantics></math></span>"}, {"id": "高阶导数", "group": "1", "preview": "对导数继续求导。位移的二阶导数是加速度。", "f": "(x^3)''=6x", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">(</mo><msup><mi>x</mi><mn>3</mn></msup><msup><mo stretchy=\"false\">)</mo><mrow><mo mathvariant=\"normal\">′</mo><mo mathvariant=\"normal\">′</mo></mrow></msup><mo>=</mo><mn>6</mn><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">(x^3)&#x27;&#x27;=6x</annotation></semantics></math></span>"}, {"id": "泰勒公式", "group": "1", "preview": "在零点附近保留足够阶数，可处理低阶项相消。下式给出正弦的局部展开。", "f": "\\sin x=x-x^3/6+o(x^3)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>sin</mi><mo>⁡</mo><mi>x</mi><mo>=</mo><mi>x</mi><mo>−</mo><msup><mi>x</mi><mn>3</mn></msup><mi mathvariant=\"normal\">/</mi><mn>6</mn><mo>+</mo><mi>o</mi><mo stretchy=\"false\">(</mo><msup><mi>x</mi><mn>3</mn></msup><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\sin x=x-x^3/6+o(x^3)</annotation></semantics></math></span>"}, {"id": "单调性", "group": "1", "preview": "区间内导数恒正则严格递增。严格递增函数的导数可以在个别点为零。", "f": "(x^3)'=3x^2", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">(</mo><msup><mi>x</mi><mn>3</mn></msup><msup><mo stretchy=\"false\">)</mo><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><mn>3</mn><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">(x^3)&#x27;=3x^2</annotation></semantics></math></span>"}, {"id": "极值", "group": "1", "preview": "一阶导数从正变负得到局部极大。驻点未必是极值点，例如三次函数的原点。", "f": "f'(a)=0\\ \\not\\Rightarrow\\ a\\text{ 为极值点}", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>f</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo stretchy=\"false\">(</mo><mi>a</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>0</mn><mtext> </mtext><mo>⇏</mo><mtext> </mtext><mi>a</mi><mtext> 为极值点</mtext></mrow><annotation encoding=\"application/x-tex\">f&#x27;(a)=0\\ \\not\\Rightarrow\\ a\\text{ 为极值点}</annotation></semantics></math></span>"}, {"id": "最优化", "group": "1", "preview": "建立目标函数并确定范围。闭区间上比较端点、驻点和不可导点的函数值。", "f": "x(1-x)=1/4-(x-1/2)^2", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>x</mi><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mn>4</mn><mo>−</mo><mo stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mn>2</mn><msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">x(1-x)=1/4-(x-1/2)^2</annotation></semantics></math></span>"}, {"id": "凹凸与拐点", "group": "1", "preview": "二阶导数变号可判定光滑曲线凹凸改变。四次函数在零点二阶导为零却无拐点。", "f": "(x^4)''=12x^2\\ge0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo stretchy=\"false\">(</mo><msup><mi>x</mi><mn>4</mn></msup><msup><mo stretchy=\"false\">)</mo><mrow><mo mathvariant=\"normal\">′</mo><mo mathvariant=\"normal\">′</mo></mrow></msup><mo>=</mo><mn>12</mn><msup><mi>x</mi><mn>2</mn></msup><mo>≥</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">(x^4)&#x27;&#x27;=12x^2\\ge0</annotation></semantics></math></span>"}, {"id": "渐近线", "group": "1", "preview": "无穷远处若函数与直线的差趋零，该直线就是渐近线。单侧趋于无穷对应竖直渐近线。", "f": "x+1/x-x\\to0\\quad(x\\to\\infty)", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>x</mi><mo>+</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mi>x</mi><mo>−</mo><mi>x</mi><mo>→</mo><mn>0</mn><mspace width=\"1em\"/><mo stretchy=\"false\">(</mo><mi>x</mi><mo>→</mo><mi mathvariant=\"normal\">∞</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">x+1/x-x\\to0\\quad(x\\to\\infty)</annotation></semantics></math></span>"}, {"id": "原函数与不定积分", "group": "2", "preview": "同一区间上所有原函数相差一个常数。", "f": "F'=f\\Rightarrow\\int f(x)\\,dx=F(x)+C", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>F</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><mi>f</mi><mo>⇒</mo><mo>∫</mo><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><mi>F</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>+</mo><mi>C</mi></mrow><annotation encoding=\"application/x-tex\">F&#x27;=f\\Rightarrow\\int f(x)\\,dx=F(x)+C</annotation></semantics></math></span>"}, {"id": "换元积分", "group": "2", "preview": "识别内层和它的导数。定积分换元时要同步变换上下限。", "f": "\\int 2xe^{x^2}\\,dx=e^{x^2}+C", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo>∫</mo><mn>2</mn><mi>x</mi><msup><mi>e</mi><msup><mi>x</mi><mn>2</mn></msup></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><msup><mi>e</mi><msup><mi>x</mi><mn>2</mn></msup></msup><mo>+</mo><mi>C</mi></mrow><annotation encoding=\"application/x-tex\">\\int 2xe^{x^2}\\,dx=e^{x^2}+C</annotation></semantics></math></span>"}, {"id": "分部积分", "group": "2", "preview": "乘积的一因子求导后变简单时可考虑分部。", "f": "\\int u\\,dv=uv-\\int v\\,du", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mo>∫</mo><mi>u</mi><mtext> </mtext><mi>d</mi><mi>v</mi><mo>=</mo><mi>u</mi><mi>v</mi><mo>−</mo><mo>∫</mo><mi>v</mi><mtext> </mtext><mi>d</mi><mi>u</mi></mrow><annotation encoding=\"application/x-tex\">\\int u\\,dv=uv-\\int v\\,du</annotation></semantics></math></span>"}, {"id": "有理函数积分", "group": "2", "preview": "先做多项式除法，再分解真分式。", "f": "\\frac1{x(x+1)}=\\frac1x-\\frac1{x+1}", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mfrac><mn>1</mn><mrow><mi>x</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo stretchy=\"false\">)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></mrow><annotation encoding=\"application/x-tex\">\\frac1{x(x+1)}=\\frac1x-\\frac1{x+1}</annotation></semantics></math></span>"}, {"id": "定积分", "group": "2", "preview": "把区间分割，取样求和。当最大子区间长度趋零且和的极限与分法、取样无关时即得积分。", "f": "\\int_a^b f=\\lim_{\\lambda\\to0}\\sum_i f(\\xi_i)\\Delta x_i", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mo>=</mo><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>λ</mi><mo>→</mo><mn>0</mn></mrow></munder><munder><mo>∑</mo><mi>i</mi></munder><mi>f</mi><mo stretchy=\"false\">(</mo><msub><mi>ξ</mi><mi>i</mi></msub><mo stretchy=\"false\">)</mo><mi mathvariant=\"normal\">Δ</mi><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding=\"application/x-tex\">\\int_a^b f=\\lim_{\\lambda\\to0}\\sum_i f(\\xi_i)\\Delta x_i</annotation></semantics></math></span>"}, {"id": "积分中值定理", "group": "2", "preview": "闭区间连续函数的平均值可以由区间内某点的函数值取得。", "f": "f(\\xi)=\\frac1{b-a}\\int_a^b f(x)\\,dx", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>f</mi><mo stretchy=\"false\">(</mo><mi>ξ</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow></mfrac><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mtext> </mtext><mi>d</mi><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">f(\\xi)=\\frac1{b-a}\\int_a^b f(x)\\,dx</annotation></semantics></math></span>"}, {"id": "变上限积分", "group": "2", "preview": "被积函数连续时，累积量对上限求导得到该点函数值。复合上限还要乘导数。", "f": "\\frac d{dx}\\int_0^{x^2}e^{t^2}dt=2xe^{x^4}", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><msubsup><mo>∫</mo><mn>0</mn><msup><mi>x</mi><mn>2</mn></msup></msubsup><msup><mi>e</mi><msup><mi>t</mi><mn>2</mn></msup></msup><mi>d</mi><mi>t</mi><mo>=</mo><mn>2</mn><mi>x</mi><msup><mi>e</mi><msup><mi>x</mi><mn>4</mn></msup></msup></mrow><annotation encoding=\"application/x-tex\">\\frac d{dx}\\int_0^{x^2}e^{t^2}dt=2xe^{x^4}</annotation></semantics></math></span>"}, {"id": "牛顿–莱布尼茨公式", "group": "2", "preview": "连续函数的定积分等于任一原函数的端点差。", "f": "\\int_0^1 3x^2\\,dx=[x^3]_0^1=1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><mn>3</mn><msup><mi>x</mi><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><mo stretchy=\"false\">[</mo><msup><mi>x</mi><mn>3</mn></msup><msubsup><mo stretchy=\"false\">]</mo><mn>0</mn><mn>1</mn></msubsup><mo>=</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">\\int_0^1 3x^2\\,dx=[x^3]_0^1=1</annotation></semantics></math></span>"}, {"id": "积分对称性", "group": "2", "preview": "对称区间上可积奇函数的积分为零，偶函数只需算半边再加倍。", "f": "\\int_{-a}^a x^3\\,dx=0", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>a</mi></mrow><mi>a</mi></msubsup><msup><mi>x</mi><mn>3</mn></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">\\int_{-a}^a x^3\\,dx=0</annotation></semantics></math></span>"}, {"id": "反常积分", "group": "2", "preview": "无穷区间或无界被积函数需取极限。多个瑕点要分开判断收敛。", "f": "\\int_1^\\infty x^{-p}dx\\text{ 收敛}\\iff p>1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mn>1</mn><mi mathvariant=\"normal\">∞</mi></msubsup><msup><mi>x</mi><mrow><mo>−</mo><mi>p</mi></mrow></msup><mi>d</mi><mi>x</mi><mtext> 收敛</mtext><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mi>p</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">\\int_1^\\infty x^{-p}dx\\text{ 收敛}\\iff p&gt;1</annotation></semantics></math></span>"}, {"id": "无理函数积分", "group": "2", "preview": "对根式选择代换并注意符号。下式限定角度在负半π到正半π之间。", "f": "x=\\sin t\\Rightarrow\\sqrt{1-x^2}=\\cos t", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>x</mi><mo>=</mo><mi>sin</mi><mo>⁡</mo><mi>t</mi><mo>⇒</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msqrt><mo>=</mo><mi>cos</mi><mo>⁡</mo><mi>t</mi></mrow><annotation encoding=\"application/x-tex\">x=\\sin t\\Rightarrow\\sqrt{1-x^2}=\\cos t</annotation></semantics></math></span>"}, {"id": "三角函数积分", "group": "2", "preview": "平方项可先降幂。三角有理式可在合适区间作半角正切代换。", "f": "\\sin^2x=(1-\\cos 2x)/2", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mrow><mi>sin</mi><mo>⁡</mo></mrow><mn>2</mn></msup><mi>x</mi><mo>=</mo><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>cos</mi><mo>⁡</mo><mn>2</mn><mi>x</mi><mo stretchy=\"false\">)</mo><mi mathvariant=\"normal\">/</mi><mn>2</mn></mrow><annotation encoding=\"application/x-tex\">\\sin^2x=(1-\\cos 2x)/2</annotation></semantics></math></span>"}, {"id": "平面面积", "group": "2", "preview": "按上减下切片，曲线交换上下位置时分段。", "f": "\\int_0^1(x-x^2)\\,dx=1/6", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><mo stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup><mo stretchy=\"false\">)</mo><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><mn>1</mn><mi mathvariant=\"normal\">/</mi><mn>6</mn></mrow><annotation encoding=\"application/x-tex\">\\int_0^1(x-x^2)\\,dx=1/6</annotation></semantics></math></span>"}, {"id": "弧长与旋转侧面积", "group": "2", "preview": "光滑曲线绕横轴旋转，侧面积微元等于圆周长乘弧长微元。", "f": "ds=\\sqrt{1+(y')^2}\\,dx,\\ dS=2\\pi |y|\\,ds", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>d</mi><mi>s</mi><mo>=</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mo stretchy=\"false\">(</mo><msup><mi>y</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></msqrt><mtext> </mtext><mi>d</mi><mi>x</mi><mo separator=\"true\">,</mo><mtext> </mtext><mi>d</mi><mi>S</mi><mo>=</mo><mn>2</mn><mi>π</mi><mi mathvariant=\"normal\">∣</mi><mi>y</mi><mi mathvariant=\"normal\">∣</mi><mtext> </mtext><mi>d</mi><mi>s</mi></mrow><annotation encoding=\"application/x-tex\">ds=\\sqrt{1+(y&#x27;)^2}\\,dx,\\ dS=2\\pi |y|\\,ds</annotation></semantics></math></span>"}, {"id": "旋转体体积", "group": "2", "preview": "绕横轴旋转时，用垂直于轴的圆环截面积累加。", "f": "V=\\pi\\int_a^b(R^2-r^2)\\,dx", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>V</mi><mo>=</mo><mi>π</mi><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mo stretchy=\"false\">(</mo><msup><mi>R</mi><mn>2</mn></msup><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup><mo stretchy=\"false\">)</mo><mtext> </mtext><mi>d</mi><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">V=\\pi\\int_a^b(R^2-r^2)\\,dx</annotation></semantics></math></span>"}, {"id": "变力做功", "group": "2", "preview": "沿直线取力在运动方向上的分量，对位置积分。拉伸弹簧时外力随位移增加。", "f": "\\int_0^a kx\\,dx=ka^2/2", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msubsup><mo>∫</mo><mn>0</mn><mi>a</mi></msubsup><mi>k</mi><mi>x</mi><mtext> </mtext><mi>d</mi><mi>x</mi><mo>=</mo><mi>k</mi><msup><mi>a</mi><mn>2</mn></msup><mi mathvariant=\"normal\">/</mi><mn>2</mn></mrow><annotation encoding=\"application/x-tex\">\\int_0^a kx\\,dx=ka^2/2</annotation></semantics></math></span>"}, {"id": "洛必达法则", "group": "1", "preview": "对零比零或无穷比无穷型，检查去心邻域可导、分母导数非零和导数比极限存在等条件。", "f": "\\lim_{x\\to0}\\frac{e^x-1}x=\\lim_{x\\to0}e^x=1", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><mrow><msup><mi>e</mi><mi>x</mi></msup><mo>−</mo><mn>1</mn></mrow><mi>x</mi></mfrac><mo>=</mo><munder><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><msup><mi>e</mi><mi>x</mi></msup><mo>=</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">\\lim_{x\\to0}\\frac{e^x-1}x=\\lim_{x\\to0}e^x=1</annotation></semantics></math></span>"}, {"id": "参数方程求导", "group": "1", "preview": "横坐标对参数的导数非零时，用纵坐标变化率除以横坐标变化率。", "f": "\\frac{dy}{dx}=\\frac{dy/dt}{dx/dt}", "tags": [], "aliases": [], "math": "<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>d</mi><mi>y</mi><mi mathvariant=\"normal\">/</mi><mi>d</mi><mi>t</mi></mrow><mrow><mi>d</mi><mi>x</mi><mi mathvariant=\"normal\">/</mi><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding=\"application/x-tex\">\\frac{dy}{dx}=\\frac{dy/dt}{dx/dt}</annotation></semantics></math></span>"}], "edges": [{"s": "函数", "t": "函数性质", "rel": "分类"}, {"s": "函数", "t": "复合函数", "rel": "嵌套"}, {"s": "函数", "t": "反函数", "rel": "逆向求解"}, {"s": "函数", "t": "分段函数", "rel": "分段描述"}, {"s": "函数", "t": "函数极限", "rel": "研究趋向"}, {"s": "函数性质", "t": "单调有界准则", "rel": "提供单调性"}, {"s": "函数性质", "t": "积分对称性", "rel": "对称化简"}, {"s": "复合函数", "t": "链式法则", "rel": "逐层求导"}, {"s": "复合函数", "t": "换元积分", "rel": "逆向换元"}, {"s": "反函数", "t": "反函数求导", "rel": "求导"}, {"s": "分段函数", "t": "左右极限", "rel": "分侧考察"}, {"s": "分段函数", "t": "左右导数", "rel": "分侧求导"}, {"s": "数列极限", "t": "单调有界准则", "rel": "存在准则"}, {"s": "数列极限", "t": "夹逼准则", "rel": "比较估计"}, {"s": "数列极限", "t": "定积分", "rel": "取和的极限"}, {"s": "函数极限", "t": "左右极限", "rel": "分解"}, {"s": "函数极限", "t": "无穷小", "rel": "描述误差"}, {"s": "函数极限", "t": "两个重要极限", "rel": "典型极限"}, {"s": "函数极限", "t": "连续性", "rel": "与点值比较"}, {"s": "函数极限", "t": "导数", "rel": "差商取极限"}, {"s": "函数极限", "t": "渐近线", "rel": "远处行为"}, {"s": "左右极限", "t": "间断点", "rel": "判别类型"}, {"s": "左右极限", "t": "左右导数", "rel": "应用于差商"}, {"s": "单调有界准则", "t": "数列极限", "rel": "保证收敛"}, {"s": "夹逼准则", "t": "函数极限", "rel": "证明存在"}, {"s": "夹逼准则", "t": "两个重要极限", "rel": "几何证明"}, {"s": "无穷小", "t": "等价无穷小", "rel": "比值趋一"}, {"s": "无穷小", "t": "微分", "rel": "余项刻画"}, {"s": "无穷小", "t": "泰勒公式", "rel": "控制余项"}, {"s": "等价无穷小", "t": "函数极限", "rel": "化简极限"}, {"s": "两个重要极限", "t": "等价无穷小", "rel": "导出等价式"}, {"s": "两个重要极限", "t": "求导法则", "rel": "推导基本公式"}, {"s": "连续性", "t": "间断点", "rel": "条件失效"}, {"s": "连续性", "t": "最值定理", "rel": "闭区间性质"}, {"s": "连续性", "t": "介值定理", "rel": "保证中间取值"}, {"s": "连续性", "t": "罗尔定理", "rel": "定理条件"}, {"s": "连续性", "t": "定积分", "rel": "充分条件"}, {"s": "连续性", "t": "积分中值定理", "rel": "保证平均值可取"}, {"s": "连续性", "t": "变上限积分", "rel": "保证可导"}, {"s": "间断点", "t": "连续性", "rel": "补值修复可去间断"}, {"s": "最值定理", "t": "罗尔定理", "rel": "保证极值存在"}, {"s": "最值定理", "t": "最优化", "rel": "保证最值存在"}, {"s": "介值定理", "t": "零点定理", "rel": "取零为目标"}, {"s": "介值定理", "t": "积分中值定理", "rel": "证明平均值可取"}, {"s": "零点定理", "t": "单调性", "rel": "配合证明唯一"}, {"s": "导数", "t": "连续性", "rel": "蕴含"}, {"s": "导数", "t": "左右导数", "rel": "单侧判别"}, {"s": "导数", "t": "微分", "rel": "线性化"}, {"s": "导数", "t": "切线与法线", "rel": "几何意义"}, {"s": "导数", "t": "求导法则", "rel": "计算法则"}, {"s": "导数", "t": "罗尔定理", "rel": "内点条件"}, {"s": "导数", "t": "单调性", "rel": "符号判定"}, {"s": "导数", "t": "原函数与不定积分", "rel": "逆运算"}, {"s": "左右导数", "t": "导数", "rel": "判定可导"}, {"s": "微分", "t": "换元积分", "rel": "凑微分"}, {"s": "微分", "t": "弧长与旋转侧面积", "rel": "弧微元"}, {"s": "链式法则", "t": "反函数求导", "rel": "反函数求导"}, {"s": "链式法则", "t": "隐函数求导", "rel": "隐式求导"}, {"s": "链式法则", "t": "换元积分", "rel": "逆用"}, {"s": "链式法则", "t": "变上限积分", "rel": "复合上限"}, {"s": "链式法则", "t": "参数方程求导", "rel": "参数求导"}, {"s": "反函数求导", "t": "求导法则", "rel": "导出对数导数"}, {"s": "隐函数求导", "t": "切线与法线", "rel": "确定切线"}, {"s": "切线与法线", "t": "拉格朗日中值定理", "rel": "寻找平行切线"}, {"s": "求导法则", "t": "链式法则", "rel": "处理复合"}, {"s": "求导法则", "t": "高阶导数", "rel": "重复求导"}, {"s": "求导法则", "t": "分部积分", "rel": "反用乘积法则"}, {"s": "罗尔定理", "t": "拉格朗日中值定理", "rel": "减去割线"}, {"s": "罗尔定理", "t": "柯西中值定理", "rel": "构造辅助函数"}, {"s": "拉格朗日中值定理", "t": "单调性", "rel": "证明单调性"}, {"s": "拉格朗日中值定理", "t": "泰勒公式", "rel": "一阶增量形式"}, {"s": "拉格朗日中值定理", "t": "牛顿–莱布尼茨公式", "rel": "证明原函数只差常数"}, {"s": "柯西中值定理", "t": "洛必达法则", "rel": "证明工具"}, {"s": "高阶导数", "t": "泰勒公式", "rel": "构造多项式"}, {"s": "高阶导数", "t": "凹凸与拐点", "rel": "判断弯曲"}, {"s": "泰勒公式", "t": "等价无穷小", "rel": "提取首项"}, {"s": "泰勒公式", "t": "函数极限", "rel": "处理相消"}, {"s": "单调性", "t": "极值", "rel": "寻找变号点"}, {"s": "单调性", "t": "反函数", "rel": "保证可逆"}, {"s": "极值", "t": "最优化", "rel": "提供候选"}, {"s": "最优化", "t": "函数", "rel": "建立模型"}, {"s": "凹凸与拐点", "t": "渐近线", "rel": "共同刻画图形"}, {"s": "渐近线", "t": "函数极限", "rel": "用极限验证"}, {"s": "原函数与不定积分", "t": "换元积分", "rel": "换元"}, {"s": "原函数与不定积分", "t": "分部积分", "rel": "分部"}, {"s": "原函数与不定积分", "t": "有理函数积分", "rel": "分类积分"}, {"s": "原函数与不定积分", "t": "牛顿–莱布尼茨公式", "rel": "端点求差"}, {"s": "换元积分", "t": "无理函数积分", "rel": "去根号"}, {"s": "换元积分", "t": "三角函数积分", "rel": "三角代换"}, {"s": "换元积分", "t": "定积分", "rel": "变换积分变量"}, {"s": "分部积分", "t": "原函数与不定积分", "rel": "降低积分难度"}, {"s": "有理函数积分", "t": "原函数与不定积分", "rel": "逐项积分"}, {"s": "定积分", "t": "积分中值定理", "rel": "平均高度"}, {"s": "定积分", "t": "变上限积分", "rel": "上限变化"}, {"s": "定积分", "t": "牛顿–莱布尼茨公式", "rel": "原函数计算"}, {"s": "定积分", "t": "积分对称性", "rel": "对称化简"}, {"s": "定积分", "t": "反常积分", "rel": "极限推广"}, {"s": "定积分", "t": "平面面积", "rel": "面积"}, {"s": "定积分", "t": "弧长与旋转侧面积", "rel": "长度"}, {"s": "定积分", "t": "旋转体体积", "rel": "体积"}, {"s": "定积分", "t": "变力做功", "rel": "累积功"}, {"s": "积分中值定理", "t": "变上限积分", "rel": "局部平均值取极限"}, {"s": "变上限积分", "t": "导数", "rel": "还原瞬时变化率"}, {"s": "变上限积分", "t": "牛顿–莱布尼茨公式", "rel": "构造原函数"}, {"s": "牛顿–莱布尼茨公式", "t": "平面面积", "rel": "计算面积"}, {"s": "牛顿–莱布尼茨公式", "t": "反常积分", "rel": "先截断再求极限"}, {"s": "积分对称性", "t": "平面面积", "rel": "简化对称区域"}, {"s": "反常积分", "t": "函数极限", "rel": "判定收敛"}, {"s": "无理函数积分", "t": "三角函数积分", "rel": "化成三角式"}, {"s": "三角函数积分", "t": "有理函数积分", "rel": "半角代换有理化"}, {"s": "平面面积", "t": "旋转体体积", "rel": "旋转截面"}, {"s": "弧长与旋转侧面积", "t": "旋转体体积", "rel": "区分侧面与体积"}, {"s": "旋转体体积", "t": "定积分", "rel": "截面积求和"}, {"s": "变力做功", "t": "牛顿–莱布尼茨公式", "rel": "求端点差"}, {"s": "洛必达法则", "t": "函数极限", "rel": "计算未定式"}, {"s": "参数方程求导", "t": "切线与法线", "rel": "确定方向"}, {"s": "参数方程求导", "t": "弧长与旋转侧面积", "rel": "计算弧长"}]};
+
+/* ---------- palette (validated, dark surface #0a101e) ---------- */
+const GROUP_META = [["0", "#6de0c8", "函数与极限"], ["1", "#b39aff", "微分学"], ["2", "#ffb663", "积分学"]];
+const GROUP_COLOR = Object.fromEntries(GROUP_META.map(g => [g[0], g[1]]));
+const GROUP_LABEL = Object.fromEntries(GROUP_META.map(g => [g[0], g[2]]));
+
+/* ---------- build graph model ---------- */
+const FILES = DATA.files || {};
+const nodes = DATA.nodes.map(n => ({ ...n, ghost: false }));
+for (const g of (DATA.ghosts || [])) nodes.push({ id: g.id, group: "Unresolved", ghost: true, refs: g.refs, tags: [], aliases: [], preview: "Unresolved link: no note with this name exists yet." });
+const byId = new Map(nodes.map(n => [n.id, n]));
+const edges = DATA.edges
+  .map(e => ({ s: byId.get(e.s), t: byId.get(e.t) }))
+  .filter(e => e.s && e.t);
+
+for (const n of nodes) { n.deg = 0; n.out = []; n.inc = []; n.nbr = new Set(); }
+for (const e of edges) {
+  e.s.deg++; e.t.deg++;
+  e.s.out.push(e.t); e.t.inc.push(e.s);
+  e.s.nbr.add(e.t); e.t.nbr.add(e.s);
+}
+for (const n of nodes) n.r = 5 + 3.2 * Math.sqrt(n.deg);
+const maxDeg = Math.max(...nodes.map(n => n.deg));
+const hubDeg = Math.max(14, maxDeg * 0.6);
+
+/* deterministic per-id pseudo-random */
+function hash01(str, salt) {
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 100000) / 100000;
+}
+
+/* initial layout: one angular sector per group */
+{
+  const gs = [...new Set(nodes.map(n => n.group))];
+  const gi = new Map(gs.map((g, i) => [g, i]));
+  for (const n of nodes) {
+    const base = (gi.get(n.group) / gs.length) * Math.PI * 2;
+    const a = base + (hash01(n.id, 7) - 0.5) * (Math.PI * 2 / gs.length) * 1.4;
+    const r = 90 + 320 * hash01(n.id, 13);
+    n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
+    n.vx = 0; n.vy = 0; n.fx = null; n.fy = null;
+  }
+}
+
+/* ---------- force simulation (d3-style) ---------- */
+let alpha = 0;
+const ALPHA_MIN = 0.001, ALPHA_DECAY = 0.019, VEL_KEEP = 0.6;
+const CHARGE = -1200, CHARGE_MAX2 = 1600 * 1600;
+
+function tick() {
+  // link springs
+  for (const e of edges) {
+    const s = e.s, t = e.t;
+    let dx = (t.x + t.vx) - (s.x + s.vx), dy = (t.y + t.vy) - (s.y + s.vy);
+    let l = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+    const target = 140 + s.r + t.r;
+    const strength = 0.7 / Math.min(s.deg, t.deg);
+    const k = (l - target) / l * alpha * strength;
+    dx *= k; dy *= k;
+    const bias = s.deg / (s.deg + t.deg);
+    t.vx -= dx * bias; t.vy -= dy * bias;
+    s.vx += dx * (1 - bias); s.vy += dy * (1 - bias);
+  }
+  // n-body repulsion
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let l2 = dx * dx + dy * dy;
+      if (l2 >= CHARGE_MAX2) continue;
+      if (l2 < 1) { dx = hash01(a.id, j) - 0.5; dy = hash01(b.id, i) - 0.5; l2 = dx * dx + dy * dy + 0.01; }
+      const w = -CHARGE * alpha / Math.max(l2, 64);
+      b.vx += dx * w; b.vy += dy * w;
+      a.vx -= dx * w; a.vy -= dy * w;
+    }
+  }
+  // weak pull to origin
+  for (const n of nodes) {
+    const g = (n.deg ? 0.02 : 0.09) * alpha;
+    n.vx -= n.x * g; n.vy -= n.y * g;
+  }
+  // collision (single pass)
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const min = a.r + b.r + 10;
+      let l2 = dx * dx + dy * dy;
+      if (l2 >= min * min || l2 === 0) continue;
+      const l = Math.sqrt(l2), push = (min - l) / l * 0.5;
+      dx *= push; dy *= push;
+      b.x += dx; b.y += dy; a.x -= dx; a.y -= dy;
+    }
+  }
+  // integrate
+  for (const n of nodes) {
+    if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = 0; n.vy = 0; continue; }
+    n.vx *= VEL_KEEP; n.vy *= VEL_KEEP;
+    n.x += n.vx; n.y += n.vy;
+  }
+  alpha += (0 - alpha) * ALPHA_DECAY;
+}
+function reheat(a) { alpha = Math.max(alpha, a); }
+
+/* ---------- view state ---------- */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+let scale = 1, tx = 0, ty = 0;
+let hoverN = null, selN = null;
+let userMoved = false;
+const hiddenGroups = new Set();
+let labelMode = 0; // 0 auto, 1 all, 2 off
+let needsDraw = true;
+let tween = null;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  needsDraw = true;
+}
+window.addEventListener("resize", () => { resize(); if (!userMoved){arrange();fitView(false);} });
+resize();
+
+const visible = n => !hiddenGroups.has(n.group);
+function bbox() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, any = false;
+  for (const n of nodes) {
+    if (!visible(n)) continue; any = true;
+    x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r);
+    x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r);
+  }
+  return any ? { x0, y0, x1, y1 } : { x0: -100, y0: -100, x1: 100, y1: 100 };
+}
+function fitView(animate) {
+  const b = bbox();
+  const pad = W<720?68:85;
+  const s = Math.min((W - (W<720?70:pad*1.8)) / (b.x1 - b.x0 + 1), (H - pad * 2.4) / (b.y1 - b.y0 + 1));
+  const ns = Math.max(0.06, Math.min(s, 2));
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  setView(W / 2 - cx * ns, H / 2 - cy * ns + 26, ns, animate);
+}
+function setView(nx, ny, ns, animate) {
+  if (!animate) { tx = nx; ty = ny; scale = ns; needsDraw = true; return; }
+  tween = { t0: performance.now(), dur: 380, fx: tx, fy: ty, fs: scale, nx, ny, ns };
+}
+function stepTween(now) {
+  if (!tween) return;
+  let p = Math.min(1, (now - tween.t0) / tween.dur);
+  p = 1 - Math.pow(1 - p, 3);
+  tx = tween.fx + (tween.nx - tween.fx) * p;
+  ty = tween.fy + (tween.ny - tween.fy) * p;
+  scale = tween.fs + (tween.ns - tween.fs) * p;
+  needsDraw = true;
+  if (p >= 1) tween = null;
+}
+function zoomAt(px, py, factor) {
+  const ns = Math.max(0.06, Math.min(scale * factor, 6));
+  const wx = (px - tx) / scale, wy = (py - ty) / scale;
+  tx = px - wx * ns; ty = py - wy * ns; scale = ns;
+  userMoved = true; needsDraw = true;
+}
+
+/* ---------- render ---------- */
+function labelAlpha(n) {
+  if (labelMode === 2) return (n === selN || n === hoverN) ? 1 : 0;
+  let a;
+  if (labelMode === 1) a = 1;
+  else {
+    a = Math.max(0, Math.min(1, (scale - 0.15) * 1.5));
+    a=Math.max(a,W<720 && scale<.67 && n.deg<4?0:.94); if(W<720 && scale<.67 && n.deg<4)a=0; if (n.deg >= hubDeg) a = Math.max(a, scale >= 0.4 ? 0.92 : 0.55);
+  }
+  if (selN) a = (n === selN || selN.nbr.has(n)) ? 1 : a * 0.06;
+  else if (hoverN) a = (n === hoverN || hoverN.nbr.has(n)) ? Math.max(a, 0.9) : a * 0.35;
+  return a;
+}
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#0a101e";
+  ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(DPR * scale, 0, 0, DPR * scale, DPR * tx, DPR * ty);
+
+  const focus = selN || hoverN;
+  // edges
+  ctx.lineWidth = 1 / scale;
+  ctx.strokeStyle = "#8baad0";
+  ctx.beginPath();
+  for (const e of edges) {
+    if (!visible(e.s) || !visible(e.t)) continue;
+    if (focus && (e.s === focus || e.t === focus)) continue;
+    ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y);
+  }
+  ctx.globalAlpha = focus ? 0.06 : 0.32;
+  ctx.stroke();
+  if (focus) {
+    ctx.beginPath();
+    for (const e of edges) {
+      if (!visible(e.s) || !visible(e.t)) continue;
+      if (e.s !== focus && e.t !== focus) continue;
+      ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y);
+    }
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = "#d4dfef";
+    ctx.lineWidth = 1.4 / scale;
+    ctx.stroke();
+  }
+
+  // nodes
+  for (const n of nodes) {
+    if (!visible(n)) continue;
+    const dim = focus && n !== focus && !focus.nbr.has(n);
+    ctx.globalAlpha = dim ? 0.13 : 1;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = GROUP_COLOR[n.group] || "#888";
+    if (n.ghost) {
+      ctx.globalAlpha = dim ? 0.1 : 0.55;
+      ctx.setLineDash([3 / scale, 3 / scale]);
+      ctx.strokeStyle = "#91a5c2"; ctx.lineWidth = 1.2 / scale;
+      ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=n.deg*1.6;ctx.fill();ctx.shadowBlur=0;
+    }
+    if (n === selN) {
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2 / scale;
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5 / scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // labels
+  const fs = Math.max(10,Math.min(15,scale*17)) / scale;
+  ctx.font = `500 ${fs}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const n of nodes) {
+    if (!visible(n)) continue;
+    const a = labelAlpha(n);
+    if (a <= 0.02) continue;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = (n === selN || n === hoverN) ? "#ffffff" : "#d4dfef";
+    ctx.strokeStyle = "rgba(10,16,30,0.85)";
+    ctx.lineWidth = 3 / scale;
+    ctx.strokeText(n.id, n.x, n.y + n.r + 4 / scale);
+    ctx.fillText(n.id, n.x, n.y + n.r + 4 / scale);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- main loop ---------- */
+/* pre-settle synchronously so the first paint is already laid out */
+for (let i = 0; i < 400 && alpha > 0.03; i++) tick();
+function arrange(){
+ alpha=0;
+ const rings=[[6,0,7,13,11,5,10,1,2,3,4,14,15,16,17,8,9,12],[18,21,25,29,31,27,20,22,23,53,24,34,32,33,35,30,52,28,26,19],[40,42,43,36,37,48,41,45,38,39,46,47,44,50,49,51]];
+ rings.forEach((ids,g)=>ids.forEach((i,j)=>{
+ let n=nodes[i],a=(j<=6?(j-1)/6:(j-7)/(ids.length-7))*Math.PI*2+g*0.27;
+ n.x=(g-1)*488+(j===0?0:j<=6?110:222)*Math.cos(a);
+ n.y=(g===1?-85:75)+(j===0?0:j<=6?121:256)*Math.sin(a);
+ if(W<720){n.x=220*Math.cos(a)*(j===0?0:j<=6?.5:1);n.y=(g-1)*410+(j===0?0:j<=6?90:189)*Math.sin(a)} n.vx=n.vy=0;
+ }))
+}
+arrange();let settleFit = true;
+fitView(false);
+function frame(now) {
+  if (alpha > ALPHA_MIN) {
+    tick();
+    if (settleFit && !userMoved) fitView(false);
+    needsDraw = true;
+  } else if (settleFit) { settleFit = false; if (!userMoved) fitView(false); }
+  stepTween(now);
+  if (needsDraw) { draw(); needsDraw = false; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- hit testing ---------- */
+function pick(px, py) {
+  const wx = (px - tx) / scale, wy = (py - ty) / scale;
+  const slack = 8 / scale;
+  let best = null, bd = 1e9;
+  for (const n of nodes) {
+    if (!visible(n)) continue;
+    const dx = n.x - wx, dy = n.y - wy;
+    const d = Math.sqrt(dx * dx + dy * dy) - n.r;
+    if(labelAlpha(n)>.4 && Math.abs(dx*scale)<n.id.length*6.3 && dy>n.r && (dy-n.r)*scale<20)return n; if (d < slack && d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+/* ---------- pointer input (mouse + touch unified) ---------- */
+const pointers = new Map();
+let dragN = null, panStart = null, pinchPrev = null;
+let downInfo = null;
+
+cv.addEventListener("pointerdown", ev => {
+  try { cv.setPointerCapture(ev.pointerId); } catch (_) {}
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  hideResults();
+  if (pointers.size === 1) {
+    downInfo = { x: ev.clientX, y: ev.clientY, t: performance.now(), moved: false };
+    const n = pick(ev.clientX, ev.clientY);
+    if (n) { dragN = n; n.fx = n.x; n.fy = n.y; }
+    else { panStart = { px: ev.clientX, py: ev.clientY, tx, ty }; cv.classList.add("grabbing"); }
+  } else if (pointers.size === 2) {
+    if (dragN) { dragN.fx = dragN.fy = null; dragN = null; }
+    panStart = null;
+    const [a, b] = [...pointers.values()];
+    pinchPrev = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  }
+});
+cv.addEventListener("pointermove", ev => {
+  const p = pointers.get(ev.pointerId);
+  if (!p) { // plain hover
+    const n = pick(ev.clientX, ev.clientY);
+    if (n !== hoverN) { hoverN = n; needsDraw = true; }
+    cv.classList.toggle("pointing", !!n);
+    return;
+  }
+  p.x = ev.clientX; p.y = ev.clientY;
+  if (downInfo && Math.hypot(ev.clientX - downInfo.x, ev.clientY - downInfo.y) > 7) downInfo.moved = true;
+  if (pointers.size === 2 && pinchPrev) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    zoomAt(pinchPrev.mx, pinchPrev.my, d / pinchPrev.d);
+    tx += mx - pinchPrev.mx; ty += my - pinchPrev.my;
+    pinchPrev = { d, mx, my };
+    needsDraw = true;
+  } else if (dragN) {
+    dragN.fx = (ev.clientX - tx) / scale;
+    dragN.fy = (ev.clientY - ty) / scale;
+    dragN.x=dragN.fx; dragN.y=dragN.fy; userMoved = true; needsDraw = true;
+  } else if (panStart) {
+    tx = panStart.tx + (ev.clientX - panStart.px);
+    ty = panStart.ty + (ev.clientY - panStart.py);
+    userMoved = true; needsDraw = true;
+  }
+});
+function endPointer(ev) {
+  pointers.delete(ev.pointerId);
+  if (pointers.size < 2) pinchPrev = null;
+  if (pointers.size === 0) {
+    cv.classList.remove("grabbing");
+    const tap = downInfo && !downInfo.moved && performance.now() - downInfo.t < 500;
+    if (tap) {
+      const n = pick(ev.clientX, ev.clientY);
+      if (n) focusNode(n); else deselect();
+    }
+    if (dragN) { dragN.fx = dragN.fy = null; dragN = null; }
+    panStart = null; downInfo = null;
+  }
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const k = ev.deltaMode === 1 ? 20 : 1;
+  zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * k * 0.0016));
+}, { passive: false });
+
+/* ---------- selection & panel ---------- */
+const panel = document.getElementById("panel");
+const ptitle = document.getElementById("ptitle");
+const pbody = document.getElementById("pbody");
+document.getElementById("pclose").addEventListener("click", deselect);
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function linkRow(n,from=false) {
+ const e=DATA.edges.find(e=>e.s===(from?n:selN).id&&e.t===(from?selN:n).id);
+  return `<button class="lrow" data-id="${esc(n.id)}">
+    <span class="dot" style="--c:${GROUP_COLOR[n.group]}"></span>
+    <span class="nm">${esc(n.id)}</span><small style="color:#92c3e8;margin-left:auto">${e?.rel||""}</small></button>`;
+}
+/* embedded content opens in the in-page viewer; otherwise fall back to a
+   relative link that resolves when the HTML lives in the source tree */
+function fileLink(path, icon, label) {
+  if (FILES[path] !== undefined)
+    return `<button data-f="${esc(path)}">${icon} <span>${esc(label)}</span></button>`;
+  return `<a href="${encodeURI(path)}" target="_blank" rel="noopener">${icon} <span>${esc(label)}</span></a>`;
+}
+function githubLink(url) {
+  return `<a href="${esc(url)}" target="_blank" rel="noopener">🐙 <span>GitHub</span></a>`;
+}
+/* the commit hash: links straight to the file's GitHub history when the repo
+   has a GitHub remote, otherwise opens the same history embedded in-page */
+function revLink(hash, ghhist, history, kind) {
+  const code = `<code>${esc(hash)}</code>`;
+  if (ghhist) return `<a class="hlink" href="${esc(ghhist)}" target="_blank" rel="noopener" title="View file history on GitHub">${code}</a>`;
+  if (history && history.length) return `<button class="hlink" data-hist="${kind}" title="View commit history">${code}</button>`;
+  return code;
+}
+function select(n) {
+  selN = n; needsDraw = true;
+  ptitle.textContent = n.id;
+  let h = `<div class="pmeta"><span class="gchip"><span class="dot" style="--c:${GROUP_COLOR[n.group]}"></span>${esc(GROUP_LABEL[n.group] || n.group)}</span>`;
+  for (const t of (n.tags || [])) h += `<span class="tag">#${esc(t)}</span>`;
+  h += `</div>`;
+  h+=`<div class="eq">${n.math}</div><p class="preview">${esc(n.preview)}</p>`;
+  if (n.created || n.rev || n.srev) {
+    h += `<div class="gitmeta">`;
+    if (n.created) {
+      h += `<div>Created <b>${esc(n.created)}</b>`;
+      if (n.modified && n.modified !== n.created) h += ` · updated <b>${esc(n.modified)}</b>`;
+      h += `</div>`;
+    }
+    if (n.rev) h += `<div class="grev">📝 ${revLink(n.rev, n.ghhist, n.history, "note")} ${esc(n.revmsg || "")}</div>`;
+    if (n.srev) h += `<div class="grev">⚙️ ${revLink(n.srev, n.srcghhist, n.srchistory, "src")} ${esc(n.srevmsg || "")}${n.smod ? ` · ${esc(n.smod)}` : ""}</div>`;
+    h += `</div>`;
+  }
+  const files = [];
+  if (n.path) {
+    files.push(fileLink(n.path, "📝", n.path.split("/").pop()));
+    if (n.gh) files.push(githubLink(n.gh));
+  }
+  if (n.src) {
+    files.push(fileLink(n.src, "⚙️", n.src));
+    if (n.srcgh) files.push(githubLink(n.srcgh));
+  }
+  if (files.length) h += `<div class="flinks">${files.join("")}</div>`;
+  const outs = n.out ? n.out.filter(visible) : [];
+  const ins = n.inc ? n.inc.filter(visible) : [];
+  if (outs.length) h += `<div class="lsec">指向 · ${outs.length}</div>` + outs.map(n=>linkRow(n)).join("");
+  if (ins.length) h += `<div class="lsec">来自 · ${ins.length}</div>` + ins.map(n=>linkRow(n,true)).join("");
+  if (n.ghost && n.refs) h += `<div class="lsec">Referenced by</div>` + n.refs.map(id => byId.has(id) ? linkRow(byId.get(id)) : "").join("");
+  pbody.innerHTML = h;
+  pbody.scrollTop = 0;
+  panel.classList.add("open");
+  document.getElementById("hint").style.opacity = 0;
+}
+function deselect() {
+  selN = null; needsDraw = true;
+  panel.classList.remove("open");
+}
+pbody.addEventListener("click", ev => {
+  const fb = ev.target.closest("[data-f]");
+  if (fb) { openViewer(fb.dataset.f); return; }
+  const hb = ev.target.closest("[data-hist]");
+  if (hb) {
+    const isSrc = hb.dataset.hist === "src";
+    const entries = isSrc ? selN.srchistory : selN.history;
+    const label = isSrc ? (selN.src || selN.id).split("/").pop() : selN.id;
+    if (entries) openHistory(entries, label);
+    return;
+  }
+  const btn = ev.target.closest(".lrow");
+  if (!btn) return;
+  const n = byId.get(btn.dataset.id);
+  if (n) pickResult(n.id);
+});
+
+/* ---------- mobile bottom sheet: collapsed by default, expand at will ---------- */
+const phandle = document.getElementById("phandle");
+let sheetDrag = null;
+phandle.addEventListener("pointerdown", ev => {
+  sheetDrag = { y: ev.clientY };
+  try { phandle.setPointerCapture(ev.pointerId); } catch (_) {}
+});
+phandle.addEventListener("pointerup", ev => {
+  if (!sheetDrag) return;
+  const dy = ev.clientY - sheetDrag.y;
+  sheetDrag = null;
+  if (dy < -20) panel.classList.add("tall");                    // swipe up
+  else if (dy > 20) {                                           // swipe down
+    if (panel.classList.contains("tall")) panel.classList.remove("tall");
+    else deselect();
+  } else panel.classList.toggle("tall");                        // tap
+});
+phandle.addEventListener("pointercancel", () => { sheetDrag = null; });
+
+/* ---------- embedded file viewer ---------- */
+const viewer = document.getElementById("viewer");
+const vname = document.getElementById("vname");
+const vbody = document.getElementById("vbody");
+let viewerText = null, viewerName = null;
+function openViewer(path) {
+  viewerText = FILES[path]; viewerName = path.split("/").pop();
+  vname.textContent = viewerName;
+  vname.title = path;
+  vbody.textContent = viewerText;
+  vbody.style.whiteSpace = path.endsWith(".md") ? "pre-wrap" : "pre";
+  vbody.scrollTop = 0; vbody.scrollLeft = 0;
+  viewer.classList.add("open");
+}
+/* commit history embedded in-page, for repos without a GitHub remote to
+   deep-link to (or when the caller wants it without leaving the page) */
+function openHistory(entries, label) {
+  viewerName = `${label}-history.txt`;
+  const width = Math.max(7, ...entries.map(e => e[0].length));
+  viewerText = entries.map(([h, d, s]) => `${h.padEnd(width)}  ${d}  ${s}`).join("\n");
+  vname.textContent = `${label} · history`;
+  vname.title = `${entries.length} commit${entries.length === 1 ? "" : "s"}`;
+  vbody.textContent = viewerText;
+  vbody.style.whiteSpace = "pre";
+  vbody.scrollTop = 0; vbody.scrollLeft = 0;
+  viewer.classList.add("open");
+}
+function closeViewer() { viewer.classList.remove("open"); viewerText = viewerName = null; }
+document.getElementById("vclose").addEventListener("click", closeViewer);
+document.getElementById("vdl").addEventListener("click", () => {
+  if (viewerText == null) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([viewerText], { type: "text/plain" }));
+  a.download = viewerName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+window.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape") return;
+  if (viewer.classList.contains("open")) closeViewer();
+  else if (panel.classList.contains("open")) deselect();
+});
+function focusNode(n) {
+  select(n);
+  const ns = Math.max(scale, Math.min(1.6, 1.1));
+  const yOff = window.innerWidth < 720 ? -H * 0.18 : 0;
+  setView((W>720?(W-340)/2:W/2) - n.x * ns, H / 2 - n.y * ns + yOff, ns, true);
+  userMoved = true;
+}
+
+/* ---------- search ---------- */
+const searchEl = document.getElementById("search");
+const resultsEl = document.getElementById("results");
+function hideResults() { resultsEl.classList.remove("open"); }
+function runSearch() {
+  const q = searchEl.value.trim().toLowerCase();
+  if (!q) { hideResults(); return; }
+  const hits = nodes.filter(n =>
+    n.id.toLowerCase().includes(q) ||
+    (n.aliases || []).some(a => a.toLowerCase().includes(q)) ||
+    (n.tags || []).some(t => t.toLowerCase().includes(q))
+  ).slice(0, 14);
+  if (!hits.length) { hideResults(); return; }
+  resultsEl.innerHTML = hits.map((n, i) => `
+    <div class="rrow${i === 0 ? " hot" : ""}" data-id="${esc(n.id)}">
+      <span class="dot" style="--c:${GROUP_COLOR[n.group]}"></span>
+      <span class="nm">${esc(n.id)}</span>
+      <span class="gp">${esc(GROUP_LABEL[n.group] || n.group)}</span>
+    </div>`).join("");
+  resultsEl.classList.add("open");
+}
+searchEl.addEventListener("input", runSearch);
+searchEl.addEventListener("focus", runSearch);
+searchEl.addEventListener("keydown", ev => {
+  if (ev.key === "Enter") {
+    const first = resultsEl.querySelector(".rrow");
+    if (first) { pickResult(first.dataset.id); }
+  } else if (ev.key === "Escape") hideResults();
+});
+resultsEl.addEventListener("pointerdown", ev => {
+  const row = ev.target.closest(".rrow");
+  if (row) { ev.preventDefault(); pickResult(row.dataset.id); }
+});
+function pickResult(id) {
+  const n = byId.get(id);
+  hideResults(); searchEl.blur();
+  if (n) { hiddenGroups.delete(n.group); renderLegend(); focusNode(n); }
+}
+document.addEventListener("pointerdown", ev => {
+  if (!ev.target.closest("#searchwrap")) hideResults();
+});
+
+/* ---------- legend ---------- */
+const legendEl = document.getElementById("legend");
+function renderLegend() {
+  const counts = {};
+  for (const n of nodes) counts[n.group] = (counts[n.group] || 0) + 1;
+  legendEl.innerHTML = GROUP_META
+    .filter(([g]) => counts[g])
+    .map(([g, c, label]) => `
+      <span class="chip${hiddenGroups.has(g) ? " off" : ""}" data-g="${esc(g)}">
+        <span class="dot" style="--c:${c}"></span>${esc(label)} <b>${counts[g]}</b>
+      </span>`).join("");
+}
+legendEl.addEventListener("click", ev => {
+  const chip = ev.target.closest(".chip");
+  if (!chip) return;
+  const g = chip.dataset.g;
+  if (hiddenGroups.has(g)) hiddenGroups.delete(g); else hiddenGroups.add(g);
+  if (selN && hiddenGroups.has(selN.group)) deselect();
+  renderLegend(); needsDraw = true;
+});
+renderLegend();
+
+/* ---------- controls ---------- */
+document.getElementById("bFit").addEventListener("click", () => {deselect();hiddenGroups.clear();renderLegend();arrange();fitView(true)});
+document.getElementById("bIn").addEventListener("click", () => { zoomAt(W / 2, H / 2, 1.35); });
+document.getElementById("bOut").addEventListener("click", () => { zoomAt(W / 2, H / 2, 1 / 1.35); });
+document.getElementById("bHeat").addEventListener("click", () => { reheat(0.7); settleFit = !userMoved; });
+document.getElementById("bLbl").addEventListener("click", () => {
+  labelMode = (labelMode + 1) % 3;
+  document.getElementById("lblState").textContent = ["自动","全显","隐藏"][labelMode];
+  needsDraw = true;
+});
+
+/* ---------- stats & hint ---------- */
+document.getElementById("stats").textContent =
+  `${nodes.filter(n => !n.ghost).length} 个主题 · ${edges.length} 条关系`;
+setTimeout(() => { document.getElementById("hint").style.opacity = 0; }, 6000);
+</script>
+<script>
+document.querySelector('#analysis').onclick=()=>{
+ deselect();ptitle.textContent='图谱分析';
+ const bridges=edges.filter(e=>e.s.group!==e.t.group);
+ const top=[...nodes].sort((a,b)=>b.nbr.size-a.nbr.size).slice(0,5);
+ pbody.innerHTML=`<p>全图共 ${nodes.length} 个主题，${edges.length} 条有向关系，其中 ${bridges.length} 条跨越章节。节点大小随连入和连出的关系总数增加。</p>
+ <div class="lsec">直接相邻主题最多的五个节点</div>`+top.map(n=>`<button class="lrow" data-id="${n.id}">${n.id}<b style="margin-left:auto;color:#6de0c8">${n.nbr.size}</b></button>`).join('')+
+ '<div class="lsec">跨章主线 · 从局部变化到整体累积</div><p>差商取极限定义导数。反过来，对连续函数的变上限积分求导，便能还原被积函数。由此得到定积分的端点求值公式。</p>'+[6,18,42,43].map(i=>`<button class="lrow" data-id="${nodes[i].id}">↗　${nodes[i].id}</button>`).join('')+
+ '<p>范围依据《长三角高等工程教育联盟高等数学联合考核大纲》2026 版。连线表示知识关联，方向与含义见节点侧栏。</p><a href="https://github.com/OmarAlaaeldein/vault-graph-html" target="_blank">图谱框架 · Omar Alaaeldein</a>　KaTeX<details><summary>开源许可</summary>'+"MIT License\n\nCopyright (c) 2026 Omar Alaaeldein\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nThe MIT License (MIT)\n\nCopyright (c) 2013-2020 Khan Academy and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"+'</details>';
+ panel.classList.add('open');pbody.scrollTop=0
+}
+</script></body>
+</html>
