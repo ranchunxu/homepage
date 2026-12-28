@@ -399,7 +399,7 @@ function bbox() {
 }
 function fitView(animate) {
   const b = bbox();
-  const pad = W<720?87:91;
+  const pad = W<720?92:94;
   const s = Math.min((W - (W<720?70:pad*1.8)) / (b.x1 - b.x0 + 1), (H - pad * 2.4) / (b.y1 - b.y0 + 1));
   const ns = Math.max(0.06, Math.min(s, 2));
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
@@ -443,6 +443,15 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = "#0a101e";
   ctx.fillRect(0, 0, W, H);
+  const centers=[nodes[6],nodes[18],nodes[40]];
+  for(const c of centers){
+   if(!visible(c))continue;
+   const X=c.x*scale+tx,Y=c.y*scale+ty,R=Math.max(110,320*scale),grad=ctx.createRadialGradient(X,Y,0,X,Y,R);
+   grad.addColorStop(0,GROUP_COLOR[c.group]+'1a');grad.addColorStop(1,GROUP_COLOR[c.group]+'00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+   ctx.strokeStyle=GROUP_COLOR[c.group]+'25';ctx.lineWidth=.8;ctx.setLineDash([2,6]);
+   for(const r of [1,.52]){ctx.beginPath();ctx.ellipse(X,Y,scale*228*r,scale*(W<720?191:261)*r,0,0,Math.PI*2);ctx.stroke()}
+   ctx.setLineDash([])
+  }
   ctx.setTransform(DPR * scale, 0, 0, DPR * scale, DPR * tx, DPR * ty);
 
   const focus = selN || hoverN;
@@ -484,7 +493,7 @@ function draw() {
       ctx.strokeStyle = "#91a5c2"; ctx.lineWidth = 1.2 / scale;
       ctx.stroke(); ctx.setLineDash([]);
     } else {
-      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=n.deg*1.6;ctx.fill();ctx.shadowBlur=0;
+      if(centers.includes(n)){ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1/scale;ctx.globalAlpha*=.56;ctx.beginPath();ctx.arc(n.x,n.y,n.r+5/scale,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2)}ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=n.deg*1.6;ctx.fill();ctx.shadowBlur=0;
     }
     if (n === selN) {
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2 / scale;
@@ -915,12 +924,12 @@ const routes=[
 let trip=null;
 function resetStage(){stageEl.replaceChildren();document.body.classList.remove('active');trip=null}
 function openStage(){hiddenGroups.clear();renderLegend();document.body.classList.add('active');panel.classList.remove('tall')}
-function route(k,j=0){
+function route(k,j=0){if(recallMap)colorMap(false);
  openStage();trip=[k,j];const [ids,notes]=routes[k];select(nodes[ids[j]]);
  stageEl.innerHTML='<div class="journey">'+ids.map((id,i)=>`<button class="${i===j?'on':''}" onclick="route(${k},${i})"><span style="color:${GROUP_COLOR[nodes[id].group]}">0${i+1}　</span>${nodes[id].id}</button>`+(i<ids.length-1?`<small>↓　${DATA.edges.find(e=>e.s===nodes[id].id&&e.t===nodes[ids[i+1]].id).rel}</small>`:'')).join('')+'</div>';
  pbody.insertAdjacentHTML('afterbegin',`<div style="color:#b2cced">0${j+1} / 04　${notes[j]}</div><button class="navbtn" onclick="route(${k},${(j+1)%4})">${j===3?'重新演示':'下一步 →'}</button>`);
 }
-function localView(idx){
+function localView(idx){if(recallMap)colorMap(false);
  openStage();trip=null;const n=nodes[idx];select(n);
  const list=[...n.nbr],w=Math.max(320,stageEl.clientWidth),h=Math.max(260,stageEl.clientHeight),x=w/2,y=h/2;
  let links='',labels='';
@@ -987,7 +996,7 @@ function nextA(){
  let old=due.find(i=>i!==last?.i||last.day<d);
  return old??list.find(i=>!statusA(i).last)??due[0]
 }
-function showA(html){clearInterval(timerA);area.innerHTML=html;if(!rd.open)rd.showModal();rd.scrollTop=0}
+function showA(html){rd.querySelectorAll("header button").forEach((e,i)=>e.classList.toggle("current",i===(html.includes('class="metric"')?1:0)));clearInterval(timerA);area.innerHTML=html;if(!rd.open)rd.showModal();rd.scrollTop=0}
 function practice(){
  if(!logA.active){let i=nextA();if(i===undefined)return report();logA.active={i,start:Date.now(),draft:''};persistA()}
  const a=logA.active,[ids,q,f,ans,why,pit,alt]=bank[a.i];
@@ -995,7 +1004,7 @@ function practice(){
  showA(`<small>用时 ${a.sec} 秒 · 对照推导自评</small><div class="eq">${f}</div><p id="mine"></p><div class="eq">${ans}</div><p>${why}</p><p style="color:#ffc590">易错点　${pit}</p>${alt?'<details><summary>查看另一种解法</summary>'+alt+'</details>':''}<p>涉及知识点</p><menu>${ids.map(id=>'<button onclick="jumpA('+id+')">'+nodes[id].id+'</button>').join(' → ')}</menu><small>看过提示或没能独立完成，选“需重练”。</small><menu><button class="main" onclick="gradeA(true)">独立答对</button><select id="cause"><option>方法选择</option><option>概念理解</option><option>计算失误</option><option>记忆遗漏</option></select><button onclick="gradeA(false)">需重练</button></menu>`);
  if(a.skip)area.querySelector('.main').disabled=true;document.querySelector('#mine').textContent='我的作答 · '+(a.draft||'纸笔作答');return}
  showA(`<small>一次一题 · 先独立作答　<span id="clockA"></span></small><h2>${q}</h2><div class="eq">${f}</div><textarea rows="4" placeholder="输入答案或推导，也可以在纸上完成"></textarea><menu><button class="main" onclick="revealA()">已作答，核对推导</button><button onclick="revealA(true)">暂时不会</button></menu><small>退出保留本题。用时从首次打开本题起计，包含离开时间。答案仅保留在本机浏览器。</small>`);
- let t=area.querySelector('textarea');t.value=a.draft;t.oninput=()=>{a.draft=t.value;persistA()};const tickA=()=>document.querySelector('#clockA').textContent=Math.floor((Date.now()-a.start)/1000)+' 秒';tickA();timerA=setInterval(tickA,1000)
+ let t=area.querySelector('textarea');t.value=a.draft;t.oninput=()=>{a.draft=t.value;persistA()};const tickA=()=>document.querySelector('#clockA').textContent=Math.floor(Math.max(0,Date.now()-a.start)/3600000).toString().padStart(2,'0')+new Date(Math.max(0,Date.now()-a.start)).toISOString().slice(13,19);tickA();timerA=setInterval(tickA,1000)
 }
 rd.onclose=()=>clearInterval(timerA);
 function revealA(skip=false){let a=logA.active;a.sec=Math.max(0,Math.round((Date.now()-a.start)/1000));a.revealed=true;a.skip=skip;persistA();practice();if(skip)area.querySelector('.main').disabled=true}
@@ -1006,15 +1015,48 @@ function gradeA(ok){
 function jumpA(id){rd.close();localView(id)}
 function report(){
  const h=logA.h,n=h.length,days=todayA(),states=bank.map((_,i)=>statusA(i)),count=states.filter(x=>x.last).length;
- const rows=states.map((s,i)=>({s,i})).sort((a,b)=>a.s.due-b.s.due);
+ const rows=states.map((s,i)=>({s,i})).sort((a,b)=>a.s.due-b.s.due||Number(!!b.s.last)-Number(!!a.s.last));
  let can=logA.active||nextA()!==undefined;
- showA(`<h2>复习结果　${count} / 24 个模块已测</h2><p>${n?'自评答对 '+h.filter(x=>x.ok).length+' / '+n+' 次　累计 '+h.reduce((a,b)=>a+b.sec,0)+' 秒':'还没有作答记录。点击模块名称可回到知识图谱。'}</p><small>当天、次日、第 4 天、第 8 天闭书回测。错题穿插重练，重新答对后开始新一轮。每个模块选一道代表题，结果仅反映这道题的表现。</small><div style="display:flex;gap:8px">${['极限与连续','微分学','积分学'].map((name,g)=>{let s=h.filter(x=>+nodes[bank[x.i][0][0]].group===g),ok=s.filter(x=>x.ok).length;return '<div style="flex:1">'+name+'<br><small>'+(s.length?ok+' / '+s.length+' 次答对':'待测')+'</small><div style="height:4px;background:#314057"><div style="background:'+GROUP_COLOR[g]+';height:4px;width:'+(s.length?ok*100/s.length:0)+'%"></div></div></div>'}).join('')}</div><menu><button onclick="colorMap(true)">复习热力图</button>${can?'<button class="main" onclick="practice()">'+(logA.active?'继续原题':n?'下一题':'开始回测')+'</button>':'今天已完成回测'}</menu>
+ showA(`<div class="metric"><div class="ring" style="--val:${count*100/24}%"><div>${count}<small> / 24</small></div></div><div><h2>已测模块 · 复习结果</h2><b>${states.filter(s=>s.due<=days).length} 道到期　${states.filter(s=>s.last&&!s.last.ok).length} 道需重练</b><p>${n?'自评答对 '+h.filter(x=>x.ok).length+' / '+n+' 次　累计 '+h.reduce((a,b)=>a+b.sec,0)+' 秒':'还没有作答记录。点击模块名称可回到知识图谱。'}</p></div></div><details><summary>回测规则与统计口径</summary><small>当天、次日、第 4 天、第 8 天闭书回测。错题穿插重练，重新答对后开始新一轮。每个模块选一道代表题，结果仅反映这道题的表现。</small></details><br><div class="tracks">${['极限与连续','微分学','积分学'].map((name,g)=>{let s=h.filter(x=>+nodes[bank[x.i][0][0]].group===g),ok=s.filter(x=>x.ok).length;return '<div style="flex:1">'+name+'<br><small>'+(s.length?ok+' / '+s.length+' 次答对':'待测')+'</small><div style="height:4px;background:#314057"><div style="background:'+GROUP_COLOR[g]+';height:4px;width:'+(s.length?ok*100/s.length:0)+'%"></div></div></div>'}).join('')}</div><menu><button onclick="colorMap(true)">复习热力图</button>${can?'<button class="main" onclick="practice()">'+(logA.active?'继续原题':n?'下一题':'开始回测')+'</button>':'今天已完成回测'}</menu>
  ${rows.map(({i,s})=>`<div class="row"><div><button onclick="jumpA(${bank[i][0][0]})">${titleA(i)}</button>${s.last?`<br><small>${s.last.sec} 秒　${s.last.why}　${s.due===Infinity?'':s.due<=days?'已到期':(s.due-days)+' 天后回测'}</small>`:''}</div><span style="color:${s.c}">${s.s}</span></div>`).join('')}<small>${volatileA?'本机存储不可用，本次关闭后记录可能丢失。':'本机自评记录，不上传。'} 首题取自习题第 62 页第（5）题，其余为配套练习。</small>`)
 }
 </script>
-<button id="backA" hidden onclick="colorMap(false)" style="position:fixed;z-index:17;top:108px;left:10px;background:#15314a;color:white;border:none;padding:9px;border-radius:12px">红 · 需重练　黄 · 巩固中　绿 · 四轮通过　灰 · 待测　× 返回</button>
+<button id="backA" hidden onclick="colorMap(false)" style="position:fixed;z-index:17;top:82px;left:8px;font-size:12px;background:#15314a;color:white;border:none;padding:9px;border-radius:12px">红 · 需重练　黄 · 巩固中　绿 · 四轮通过　灰 · 待测　× 返回</button>
 <script>
 function recallColor(n){let i=bank.findIndex(x=>nodes[x[0][0]]===n);return i<0?'#33455d':statusA(i).c}
-function colorMap(on){rd.close();deselect();hiddenGroups.clear();renderLegend();arrange();fitView(true);recallMap=on;document.querySelector('#backA').hidden=!on;needsDraw=true}
-</script></body>
+function colorMap(on){rd.close();deselect();hiddenGroups.clear();renderLegend();arrange();fitView(true);recallMap=on;legendEl.style.visibility=on?"hidden":"";document.querySelector('#backA').hidden=!on;needsDraw=true}
+</script><style>
+:root{--surface:#090f1d;--panel:#101c2f;--border:#263a53;--accent:#79e2d1;--ink-2:#d2ddec}
+body,button,input,textarea,select{font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+#topbar{background:linear-gradient(105deg,#101c2cf7,#0c1426f5);border-bottom:1px solid #243249;padding:12px 24px;gap:12px}
+#search,#analysis,#revBtn{height:39px;border-radius:11px;font-size:14px}
+#search{background:#080f1f;border:1px solid #2a3953;color:white}
+#analysis,#revBtn{padding:0 17px}#revBtn{box-shadow:0 2px 18px #5fdfcc1a;border:0;color:#0b302f}
+#legend{top:79px;gap:9px;padding-left:24px;width:max-content;max-width:100%}.chip{background:#101c2de6;padding:7px 14px;letter-spacing:.5px;border-color:#25374f}.chip .dot{box-shadow:0 0 9px var(--c)}.chip b{padding-left:5px;font:12px monospace}
+#tour{background:#0f1a2beF;box-shadow:0 14px 32px #04081266;border-radius:18px;padding:5px;gap:2px}
+#tour button{background:transparent;border-radius:12px}#tour button:hover{background:#26354d}#tour button:last-child{background:#253650;color:#ebefff}#tour i{font:12px monospace;letter-spacing:1px}
+#controls{left:20px;gap:5px}.cbtn{background:#121e31cc;border-color:#283954}#stats{font:12px system-ui;letter-spacing:.5px;right:22px;bottom:35px}
+#panel,#review{box-shadow:0 22px 80px #02091488;border:1px solid #31445f;background:linear-gradient(145deg,#17263c,#0d1728 65%)}
+#review{padding:24px 30px;border-radius:24px;scrollbar-width:thin;scrollbar-color:#384d68 transparent}
+#review header{border-bottom:1px solid #314059;padding-bottom:16px;margin-bottom:22px}
+#review header b{font-size:18px;letter-spacing:1.5px}
+#review header button{background:#101b2d;border-color:transparent;color:#b4c6df}
+#review header button.current{background:#203b48;color:#8ce6d3;border:1px solid #345458}
+#review .eq,.eq{background:linear-gradient(108deg,#0b1727,#0c1e2d);border:1px solid #223c50;border-radius:14px}
+#review .eq{font-size:23px;padding:28px 10px}
+#clockA{float:right;color:#8ae3d7;font:15px monospace;border:1px solid #2b4e55;background:#112e39;border-radius:8px;padding:5px 10px}
+#lesson h2{margin-top:9px;font-size:22px;letter-spacing:.5px}
+#review textarea{font-size:16px;min-height:128px;padding:16px;background:#0b1424;outline-color:#6de0c8}
+#review button.main{border:0;padding:12px 20px}#review menu{align-items:center}
+#review .row button{background:none;border:none;padding-left:0}#review .row button:hover{color:#81e1cf}
+#review .row{padding:10px 4px}#review .row span{font-size:13px;background:#ffffff07;padding:3px 10px;border-radius:8px}
+#review small{font-size:13px;color:#9cb3cf}
+.metric{display:flex;align-items:center;gap:24px;padding:21px;margin:0 0 18px;background:#0b1729;border:1px solid #263b55;border-radius:16px}
+.ring{flex:none;width:102px;height:102px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#0b1729 59%,transparent 60%),conic-gradient(#7fe5cf var(--val),#233651 0);font:600 25px system-ui;letter-spacing:-1px}.ring small{font:12px system-ui}
+#lesson .metric h2{font-size:18px;margin:0 0 5px}.metric b{font-size:14px;color:#fed19c}
+#lesson .metric p{margin:3px 0;font-size:14px}.tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tracks>div{padding:12px;background:#192941;border:1px solid #2b3b55;border-radius:12px}.tracks>div>div{border-radius:5px;margin-top:8px;overflow:hidden}
+@media(min-width:720px) and (max-width:1100px){#topbar{gap:6px;padding:10px}#brand div small,#brand b small{display:none}#brand{font-size:16px;gap:5px;letter-spacing:1px}#brand b{font-size:14px;padding-left:8px}#searchwrap{min-width:90px}#analysis,#revBtn{padding:0 9px;font-size:12px}#stats{bottom:1px}}
+@media(max-width:719px){#topbar{padding:6px 10px;gap:5px}#legend{top:81px;padding:2px 10px;gap:5px}.chip{padding:5px 8px;font-size:11px;letter-spacing:0}.chip b{padding-left:0;font-size:11px}#search,#analysis,#revBtn{height:32px;padding:0 8px;font-size:12px}#searchwrap{max-width:none;min-width:62px}#tour{width:calc(100% - 14px);justify-content:space-around;bottom:8px;gap:0}#tour button{padding:9px 4px;font-size:clamp(10px,3.1vw,13px)}#controls{left:7px}#stats{bottom:61px;font-size:10px;right:9px}#review{padding:16px;max-height:93dvh;border-radius:18px}#review header{padding-bottom:10px;margin-bottom:14px;gap:3px}#review header b{font-size:15px;letter-spacing:0}#review .eq{font-size:16px;padding:22px 6px}#review .metric{padding:12px;gap:12px}.ring{width:76px;height:76px;font-size:19px}#lesson .metric h2{font-size:16px}.metric p,.metric b{font-size:12px!important}.tracks{gap:5px}.tracks>div{padding:8px;font-size:13px}.tracks small{font-size:11px!important}#review small{font-size:12px}#lesson h2{font-size:19px}#stage{top:116px}}
+</style>
+</body>
 </html>
