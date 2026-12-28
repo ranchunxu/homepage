@@ -681,12 +681,15 @@ function select(n) {
   if (outs.length) h += `<div class="lsec">指向 · ${outs.length}</div>` + outs.map(n=>linkRow(n)).join("");
   if (ins.length) h += `<div class="lsec">来自 · ${ins.length}</div>` + ins.map(n=>linkRow(n,true)).join("");
   if (n.ghost && n.refs) h += `<div class="lsec">Referenced by</div>` + n.refs.map(id => byId.has(id) ? linkRow(byId.get(id)) : "").join("");
-  pbody.innerHTML = h;
+  const idx=nodes.indexOf(n);
+  h='<button class="navbtn" onclick="localView('+idx+')">局部图谱 · '+n.nbr.size+'</button><button class="navbtn" onclick="deselect();arrange();fitView(true)">返回全图</button>'+h;
+  if([18,40,13].includes(idx))h=h.replace('<div class="eq">',labUI(idx)+'<div class="eq">');
+  pbody.innerHTML = h;if([18,40,13].includes(idx))plot(idx);
   pbody.scrollTop = 0;
   panel.classList.add("open");
   document.getElementById("hint").style.opacity = 0;
 }
-function deselect() {
+function deselect() { if(document.body.classList.contains("active")){resetStage();arrange();fitView(true)} panel.classList.remove("tall");
   selN = null; needsDraw = true;
   panel.classList.remove("open");
 }
@@ -704,7 +707,7 @@ pbody.addEventListener("click", ev => {
   const btn = ev.target.closest(".lrow");
   if (!btn) return;
   const n = byId.get(btn.dataset.id);
-  if (n) pickResult(n.id);
+  if (n) {if(document.body.classList.contains("active"))localView(nodes.indexOf(n));else pickResult(n.id);}
 });
 
 /* ---------- mobile bottom sheet: collapsed by default, expand at will ---------- */
@@ -768,7 +771,7 @@ window.addEventListener("keydown", ev => {
   if (viewer.classList.contains("open")) closeViewer();
   else if (panel.classList.contains("open")) deselect();
 });
-function focusNode(n) {
+function focusNode(n) { resetStage();panel.classList.remove("tall");
   select(n);
   const ns = Math.max(scale, Math.min(1.6, 1.1));
   const yOff = window.innerWidth < 720 ? -H * 0.18 : 0;
@@ -832,7 +835,7 @@ function renderLegend() {
 }
 legendEl.addEventListener("click", ev => {
   const chip = ev.target.closest(".chip");
-  if (!chip) return;
+  if (!chip) return; if(document.body.classList.contains("active"))deselect();
   const g = chip.dataset.g;
   if (hiddenGroups.has(g)) hiddenGroups.delete(g); else hiddenGroups.add(g);
   if (selN && hiddenGroups.has(selN.group)) deselect();
@@ -861,11 +864,80 @@ document.querySelector('#analysis').onclick=()=>{
  deselect();ptitle.textContent='图谱分析';
  const bridges=edges.filter(e=>e.s.group!==e.t.group);
  const top=[...nodes].sort((a,b)=>b.nbr.size-a.nbr.size).slice(0,5);
- pbody.innerHTML=`<p>全图共 ${nodes.length} 个主题，${edges.length} 条有向关系，其中 ${bridges.length} 条跨越章节。节点大小随连入和连出的关系总数增加。</p>
+ pbody.innerHTML=`<p>全图共 ${nodes.length} 个主题，${edges.length} 条有向关系，其中 ${bridges.length} 条跨越章节。节点大小随连入和连出的关系总数增加。局部图箭头标出关联方向，具体含义见侧栏。连接数只反映本图的组织方式。</p>
  <div class="lsec">直接相邻主题最多的五个节点</div>`+top.map(n=>`<button class="lrow" data-id="${n.id}">${n.id}<b style="margin-left:auto;color:#6de0c8">${n.nbr.size}</b></button>`).join('')+
  '<div class="lsec">跨章主线 · 从局部变化到整体累积</div><p>差商取极限定义导数。反过来，对连续函数的变上限积分求导，便能还原被积函数。由此得到定积分的端点求值公式。</p>'+[6,18,42,43].map(i=>`<button class="lrow" data-id="${nodes[i].id}">↗　${nodes[i].id}</button>`).join('')+
  '<p>范围依据《长三角高等工程教育联盟高等数学联合考核大纲》2026 版。连线表示知识关联，方向与含义见节点侧栏。</p><a href="https://github.com/OmarAlaaeldein/vault-graph-html" target="_blank">图谱框架 · Omar Alaaeldein</a>　KaTeX<details><summary>开源许可</summary>'+"MIT License\n\nCopyright (c) 2026 Omar Alaaeldein\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nThe MIT License (MIT)\n\nCopyright (c) 2013-2020 Khan Academy and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"+'</details>';
  panel.classList.add('open');pbody.scrollTop=0
 }
-</script></body>
+</script><style>
+#hint{display:none}#tour{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;padding:6px;background:#111d30ed;border:1px solid #283b57;border-radius:16px;z-index:9}
+#tour button,.navbtn{font:500 14px system-ui;background:#1b2b44;color:#e0ebff;border:none;border-radius:10px;padding:10px 14px;cursor:pointer}
+@media(min-width:720px) and (max-width:1080px){#stats{bottom:3px;font-size:10px}}#tour button:hover,.navbtn:hover{background:#304566}#tour i{font-style:normal;color:#80e4d2;margin-right:8px}
+#stage{position:fixed;inset:99px 365px 20px 10px;z-index:16;background:#0a101e;display:none;overflow:auto;touch-action:pan-y}
+body.active #stage{display:grid;place-items:center}body.active #cv,body.active #controls,body.active #tour,body.active #stats{visibility:hidden}
+#stage svg{width:100%;height:100%;min-height:260px;overflow:visible}
+#stage g{cursor:pointer}#stage g:hover text{fill:white}#stage text{font:500 14px system-ui;fill:#e3edff}
+#stage .journey{width:min(92%,610px);display:grid;gap:8px}
+.journey button{font:500 17px system-ui;cursor:pointer;border:1px solid #34445c;border-radius:14px;background:#101b2d;color:white;text-align:left;padding:14px 18px}
+.journey button.on{background:#193641;border-color:#6de0c8}.journey small{color:#90aeca;font:14px system-ui;margin-left:25px}
+#pbody .navbtn{font-size:13px;color:#8de5d7;padding:8px 11px;margin:5px 4px 5px 0}
+.lab{background:#0a1324;border:1px solid #2b3e58;border-radius:14px;margin:12px 0;padding:12px}.lab input{width:100%;accent-color:#6de0c8;touch-action:pan-y}.lab svg{display:block;width:100%;margin:6px 0}.lab output{color:#ffcc8c;font-size:13px}
+#stats{bottom:15px}
+@media(max-width:719px){#stage{inset:86px 0 53vh}#panel{max-height:53vh}#tour{bottom:8px;gap:3px;padding:4px}#tour button{font-size:12px;padding:10px 8px}#tour i{display:none}#stats{bottom:63px;right:6px;font-size:10px}#controls{bottom:68px;gap:3px}.cbtn{width:32px;height:32px}.journey button{font-size:13px;padding:5px 10px}.journey small{font-size:11px}#stage .journey{gap:2px}#stage svg{min-height:210px}#stage text{font-size:12px}}
+</style>
+<nav id="tour"><button onclick="route(0)"><i>01</i>极限与连续</button><button onclick="route(1)"><i>02</i>微分 → 积分</button><button onclick="route(2)"><i>03</i>求和 → 积分</button><button onclick="showLab(18)">函数实验</button></nav>
+<section id="stage"></section>
+<script>
+const stageEl=document.querySelector('#stage');
+const routes=[
+[[6,18,13,14],['把函数增量除以自变量增量，再取极限，就得到瞬时变化率。','可导意味着增量可以线性近似，因而增量趋于零。','如果极限或点值不满足连续条件，就要分辨间断类型。','左、右极限均为有限值但不相等时就是跳跃间断。若两者相等但函数缺值或错值，补上正确点值就能恢复连续。']],
+[[18,36,43,48],['已知变化率，反过来寻找产生这种变化的函数。','连续函数的原函数只差常数。两端相减，常数恰好消去。','定积分给出带符号的累积量。几何面积要先确定上下边界。','抛物线与直线之间的面积可以用上方函数减下方函数再积分。']],
+[[5,40,42,43],['将区间等分，每个分割数对应一个和。这些和构成数列。','固定左端点，让右端点移动，面积就成为上限的函数。','被积函数连续时，累积函数的导数就是被积函数。','于是计算整段的累积量，只需求原函数在两个端点的差。']]];
+let trip=null;
+function resetStage(){stageEl.replaceChildren();document.body.classList.remove('active');trip=null}
+function openStage(){hiddenGroups.clear();renderLegend();document.body.classList.add('active');panel.classList.remove('tall')}
+function route(k,j=0){
+ openStage();trip=[k,j];const [ids,notes]=routes[k];select(nodes[ids[j]]);
+ stageEl.innerHTML='<div class="journey">'+ids.map((id,i)=>`<button class="${i===j?'on':''}" onclick="route(${k},${i})"><span style="color:${GROUP_COLOR[nodes[id].group]}">0${i+1}　</span>${nodes[id].id}</button>`+(i<ids.length-1?`<small>↓　${DATA.edges.find(e=>e.s===nodes[id].id&&e.t===nodes[ids[i+1]].id).rel}</small>`:'')).join('')+'</div>';
+ pbody.insertAdjacentHTML('afterbegin',`<div style="color:#b2cced">0${j+1} / 04　${notes[j]}</div><button class="navbtn" onclick="route(${k},${(j+1)%4})">${j===3?'重新演示':'下一步 →'}</button>`);
+}
+function localView(idx){
+ openStage();trip=null;const n=nodes[idx];select(n);
+ const list=[...n.nbr],w=Math.max(320,stageEl.clientWidth),h=Math.max(260,stageEl.clientHeight),x=w/2,y=h/2;
+ let links='',labels='';
+ function dot(m,X,Y,r){
+ const c=GROUP_COLOR[m.group];return `<g onclick="localView(${nodes.indexOf(m)})"><circle cx="${X}" cy="${Y}" r="${r+6}" fill="${c}" opacity=".12"/><circle cx="${X}" cy="${Y}" r="${r}" fill="${c}"/><text x="${X}" y="${Y+r+15}" stroke="#0a101e" stroke-width="4" paint-order="stroke" text-anchor="middle">${m.id}</text></g>`}
+ list.forEach((m,i)=>{let a=i*2*Math.PI/list.length-Math.PI/2,X=x+(x-68)*Math.cos(a),Y=y+(y-34)*Math.sin(a);links+=`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${GROUP_COLOR[m.group]}" opacity=".55"/>`;const pair=DATA.edges.find(e=>e.s===n.id&&e.t===m.id)||DATA.edges.find(e=>e.t===n.id&&e.s===m.id),ang=Math.atan2(Y-y,X-x)*180/Math.PI+(pair.s===n.id?0:180),px=x+.54*(X-x),py=y+.54*(Y-y);
+links+=`<path d="M-6 -4L3 0L-6 4" transform="translate(${px} ${py}) rotate(${ang})" fill="none" stroke="${GROUP_COLOR[m.group]}" stroke-width="2"/>`;
+if(DATA.edges.some(e=>e.s===pair.t&&e.t===pair.s))links+=`<path d="M-6 -4L3 0L-6 4" transform="translate(${px} ${py}) rotate(${ang+180})" fill="none" stroke="${GROUP_COLOR[m.group]}" stroke-width="2"/>`;if(w>690)links+=`<text x="${px}" y="${py-11}" style="font-size:12px;fill:#a6bed6" text-anchor="middle" paint-order="stroke" stroke="#0a101e" stroke-width="4">${pair.rel}</text>`;
+labels+=dot(m,X,Y,6)});
+ stageEl.innerHTML=`<svg viewBox="0 0 ${w} ${h}">${links+labels+dot(n,x,y,12)}</svg>`
+}
+function showLab(i){localView(i);pbody.scrollTop=pbody.querySelector(".lab").offsetTop-pbody.offsetTop}
+function labUI(i){
+ return `<div class="lab"><strong>${i===18?'割线如何变成切线？':i===40?'矩形如何逼近面积？':'极限存在就连续吗？'}</strong><svg viewBox="0 0 280 138"></svg><output></output><input aria-label="实验参数" type="range" min="${i===40?1:0}" max="${i===40?64:100}" value="${i===40?6:65}" oninput="plot(${i})"><p style="font-size:13px;color:#afc9e2">${i===18?'拖到最左端。两点重合时用极限定义切线，斜率为 2 × 0.35 = 0.70。':i===40?'向右增加矩形个数。右端点取样会高估面积，分割越细，误差越小。':'把点值调到 1。只有橙点填上空心点，函数才在此处连续。'}</p><div>${[[18,'切线'],[40,'面积'],[13,'连续性']].map(([k,t])=>`<button class="navbtn" onclick="showLab(${k})">${t}</button>`).join('')}</div></div>`
+}
+function plot(i){
+ const box=pbody.querySelector('.lab'),v=+box.querySelector('input').value;
+ let d='<path d="M18 7V122H270" stroke="#53708f" fill="none"/>',msg;
+ const pt=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`;
+ if(i===13){
+ d+='<path d="M18 112L260 30" stroke="#6de0c8" stroke-width="2"/>'+pt(139,71,'#6de0c8')+pt(139,71,'#0a1324').replace('r="4"','r="2.5"')+pt(139,121-v,'#ffb663');
+ msg='极限 = 1，点值 = '+(v/50).toFixed(2)+(v===50?'，连续':'，可去间断');
+ }else{
+ const X=t=>18+240*t,Y=t=>122-106*t;
+ if(i===40){for(let j=0;j<v;j++){let q=((j+1)/v)**2;d+=`<rect x="${X(j/v)}" y="${Y(q)}" width="${240/v}" height="${106*q}" fill="#ffb66344" stroke="#ffb663" stroke-width=".7"/>`}
+ msg=`x² 在 [0,1] 的右端和 · ${v} 等分 · ${((v+1)*(2*v+1)/(6*v*v)).toFixed(4)} → 1/3`
+ }else{
+ const a=.35,b=a+v*.006;
+ d+=`<path d="M18 ${Y(-a*b)}L258 ${Y(a+b-a*b)}" stroke="#ffb663" stroke-width="2"/>`+pt(X(a),Y(a*a),'white')+pt(X(b),Y(b*b),'#ffb663');
+ msg=`y=x²　Δx=${(b-a).toFixed(3)}　${v?'割':'切'}线斜率=${(b+a).toFixed(3)}`
+ }
+ d+='<path d="M18 122 Q138 122 258 16" fill="none" stroke="#6de0c8" stroke-width="2.5"/>'
+ }
+ box.querySelector('svg').innerHTML=d;box.querySelector('output').textContent=msg
+}
+</script>
+</body>
 </html>
