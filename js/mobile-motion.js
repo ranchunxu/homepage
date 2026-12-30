@@ -7,10 +7,6 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let initialized = false;
   let revealObserver = null;
-  let loaderObserver = null;
-  let introStarted = false;
-  let introTimer = null;
-  let introFallback = null;
 
   function completeTypedText() {
     document.querySelectorAll("main [data-tw][data-text], #track [data-type][data-text]")
@@ -25,13 +21,6 @@
   function showNode(element) {
     element.classList.add("mm-visible");
     if (revealObserver) revealObserver.unobserve(element);
-  }
-
-  function releaseIntro() {
-    clearTimeout(introTimer);
-    clearTimeout(introFallback);
-    if (loaderObserver) loaderObserver.disconnect();
-    root.classList.remove("mm-intro-pending", "mm-intro-playing");
   }
 
   function setupReveals() {
@@ -79,61 +68,16 @@
     });
   }
 
-  function startIntro() {
-    if (introStarted) return;
-    introStarted = true;
-    if (loaderObserver) loaderObserver.disconnect();
-    clearTimeout(introTimer);
-    root.classList.remove("mm-intro-pending");
-    if (!reducedMotion.matches) root.classList.add("mm-intro-playing");
-    setupReveals();
-    introTimer = setTimeout(releaseIntro, 1000);
-  }
-
   function setupIntro() {
     const hero = document.querySelector(".hero");
-    if (!hero) {
-      setupReveals();
-      return;
-    }
-
-    if (!hero.querySelector(".mm-scroll-cue")) {
+    if (hero && !hero.querySelector(".mm-scroll-cue")) {
       const cue = document.createElement("a");
       cue.className = "mm-scroll-cue mm-press";
       cue.href = "#profile";
       cue.innerHTML = '向下探索 <span aria-hidden="true">↓</span>';
       hero.append(cue);
     }
-
-    hero.querySelectorAll(".solid, .hollow, .who, .motto, .mm-scroll-cue")
-      .forEach((element, index) => {
-        element.dataset.mmHero = "";
-        element.style.setProperty("--mm-delay", `${index * 60}ms`);
-      });
-
-    // Even if the old loading script fails, hero content cannot remain hidden.
-    introFallback = setTimeout(() => {
-      startIntro();
-      releaseIntro();
-    }, 5000);
-    if (!reducedMotion.matches) root.classList.add("mm-intro-pending");
-
-    const loader = document.getElementById("pl");
-    const whenLoaded = () => {
-      if (loader && !loader.classList.contains("done")) return;
-      if (loaderObserver) loaderObserver.disconnect();
-      // The original loader slides away in 700ms; don't spend the entrance behind it.
-      introTimer = setTimeout(startIntro, loader && !reducedMotion.matches ? 700 : 0);
-    };
-
-    if (!loader || loader.classList.contains("done")) {
-      whenLoaded();
-    } else if ("MutationObserver" in window) {
-      loaderObserver = new MutationObserver(whenLoaded);
-      loaderObserver.observe(loader, { attributes: true, attributeFilter: ["class"] });
-    } else {
-      introTimer = setTimeout(startIntro, 3900);
-    }
+    setupReveals();
   }
 
   function setupGallery() {
@@ -153,7 +97,7 @@
       const links = images.map((image, index) => {
         const link = document.createElement("a");
         link.className = "svc-preview";
-        link.href = image.getAttribute("src");
+        link.href = image.dataset.fullSrc || image.getAttribute("src");
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.setAttribute("aria-label", `${title}配图 ${index + 1}，打开原图`);
@@ -210,7 +154,6 @@
       setupIntro();
     } catch (error) {
       // Enhancement failure must leave all original reading and links available.
-      releaseIntro();
       root.classList.remove("mobile-motion-enabled");
       if (revealObserver) revealObserver.disconnect();
       document.querySelectorAll(".mm-reveal").forEach(element => element.classList.add("mm-visible"));
@@ -222,7 +165,6 @@
   reducedMotion.addEventListener?.("change", () => {
     if (!reducedMotion.matches) return;
     completeTypedText();
-    releaseIntro();
     if (revealObserver) revealObserver.disconnect();
     document.querySelectorAll(".mm-reveal").forEach(element => element.classList.add("mm-visible"));
   });
